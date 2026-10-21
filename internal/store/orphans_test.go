@@ -14,7 +14,7 @@ func rels(t *testing.T, dir string, list []Orphan) []string {
 	var out []string
 	for _, o := range list {
 		r, _ := filepath.Rel(dir, o.Path)
-		out = append(out, r)
+		out = append(out, filepath.ToSlash(r))
 	}
 	return out
 }

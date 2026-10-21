@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -87,13 +88,15 @@ func TestTitlesNeverShowSecrets(t *testing.T) {
 	}
 	check("rename prompt")
 	k.press("esc")
-	k.press("o")
-	if len(k.runs) != 1 {
-		t.Fatalf("runs = %v", k.runs)
-	}
-	for _, a := range k.runs[0] {
-		if a != idK && strings.Contains(a, k.key) {
-			t.Errorf("tmux argument %q holds the key", a)
+	if runtime.GOOS != "windows" { // no tmux resume on Windows
+		k.press("o")
+		if len(k.runs) != 1 {
+			t.Fatalf("runs = %v", k.runs)
+		}
+		for _, a := range k.runs[0] {
+			if a != idK && strings.Contains(a, k.key) {
+				t.Errorf("tmux argument %q holds the key", a)
+			}
 		}
 	}
 	if s := k.model().sessionByID(idK); strings.Contains(s.Title+s.FirstPrompt+s.LastPrompt, k.key) {

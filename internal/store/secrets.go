@@ -285,11 +285,10 @@ func ScanSecrets(ctx context.Context, sessions []Session, opt SecretOptions, emi
 		workers = max(runtime.NumCPU()*3/4, 1)
 	}
 	keyID := ""
-	if opt.CacheFile != "" {
-		var unpin func()
-		keyID, unpin = pinHashKey(opt.CacheFile)
-		defer unpin()
-	}
+	// Every scan pins the hash key, so one scan hashes all its values under
+	// one key even while scans for other cache directories start.
+	keyID, unpin := pinHashKey(opt.CacheFile)
+	defer unpin()
 	old := loadSecretCache(opt.CacheFile)
 	var mu sync.Mutex
 	fresh := map[string]secretCacheEntry{}

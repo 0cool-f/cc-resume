@@ -1,0 +1,8 @@
+# Fixtures, goldens and sources are compared byte for byte by the tests; a
+# CRLF conversion on checkout (Windows core.autocrlf) would change them.
+* text=auto eol=lf
+*.golden -text
+*.jsonl -text
+*.json -text
+*.md text eol=lf
+testdata/** -text

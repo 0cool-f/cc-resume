@@ -35,7 +35,7 @@ func finishJob(t *testing.T, m Model, cmd tea.Cmd) (Model, bool) {
 	quit := false
 	for range 10000 {
 		var rm *redactMsg
-		for _, msg := range cmdMsgs(cmd) {
+		for _, msg := range cmdMsgsWithin(cmd, jobMsgWait) {
 			switch msg := msg.(type) {
 			case tea.QuitMsg:
 				quit = true

@@ -17,7 +17,7 @@ func TestDeletePlanningIsAsync(t *testing.T) {
 	if m := h.model(); !m.planning || m.mode == modeConfirm || !strings.Contains(h.screen(), "planning delete") {
 		t.Fatalf("not planning while the plan runs: planning=%v mode=%v", m.planning, m.mode)
 	}
-	msgs := cmdMsgs(cmd)
+	msgs := cmdMsgsWithin(cmd, jobMsgWait)
 	h.press("esc")
 	if h.model().planning {
 		t.Fatal("esc did not cancel the planning")
@@ -32,7 +32,7 @@ func TestDeletePlanningIsAsync(t *testing.T) {
 	// A second d supersedes the first; only its result opens the dialog.
 	next, first := h.m.Update(keyMsg("d"))
 	h.m = next
-	old := cmdMsgs(first)
+	old := cmdMsgsWithin(first, jobMsgWait)
 	next, second := h.m.Update(keyMsg("d"))
 	h.m = next
 	for _, msg := range old {
@@ -41,7 +41,7 @@ func TestDeletePlanningIsAsync(t *testing.T) {
 	if h.model().mode == modeConfirm {
 		t.Error("a superseded plan opened the dialog")
 	}
-	for _, msg := range cmdMsgs(second) {
+	for _, msg := range cmdMsgsWithin(second, jobMsgWait) {
 		h.send(msg)
 	}
 	if m := h.model(); m.mode != modeConfirm || len(m.plans) != 1 {

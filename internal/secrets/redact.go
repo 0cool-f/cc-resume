@@ -460,7 +460,10 @@ func finishTemp(name string, before os.FileInfo) error {
 }
 
 // replaceFile atomically replaces t.Path with what fill writes; the rename is
-// refused when the original changed meanwhile.
+// refused when the original changed meanwhile. Windows cannot rename over a
+// file that is open, because Go opens files without FILE_SHARE_DELETE, so
+// there the original is closed after the last check and the name compared
+// once more before the rename.
 func replaceFile(t Target, src *os.File, before os.FileInfo, fill fillFunc) (RedactResult, error) {
 	name, res, err := writeTemp(filepath.Dir(t.Path), before, fill)
 	if err != nil {
@@ -470,8 +473,18 @@ func replaceFile(t Target, src *os.File, before os.FileInfo, fill fillFunc) (Red
 	if err := stillTheSame(t, src, before); err != nil {
 		return res, err
 	}
+	if releaseBeforeRename {
+		orig, _ := src.Stat()
+		src.Close()
+		if err := sameAsOriginal(t.Path, orig); err != nil {
+			return res, err
+		}
+	}
 	return res, os.Rename(name, t.Path)
 }
+
+// releaseBeforeRename is set where a file cannot be renamed over while open.
+var releaseBeforeRename = runtime.GOOS == "windows"
 
 // beforeLinkedCommit, when set by a test, runs after the redacted temporary
 // file is complete and before the links are checked.
@@ -505,7 +518,7 @@ func replaceLinked(t Target, src *os.File, before os.FileInfo, fill fillFunc) (R
 			return res, err
 		}
 	}
-	holdsOriginal := runtime.GOOS != "windows" // Windows cannot rename over a file that is held open
+	holdsOriginal := !releaseBeforeRename
 	if !holdsOriginal {
 		src.Close()
 	}

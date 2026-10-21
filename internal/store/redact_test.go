@@ -148,7 +148,7 @@ func TestRedactAcrossFiles(t *testing.T) {
 		t.Error("the binary snapshot must not be rewritten")
 	}
 	st, _ := os.Stat(filepath.Join(f.dir, "file-history", f.id, "abc123@v1"))
-	if st.Mode().Perm() != 0o640 {
+	if !permIs(st.Mode(), 0o640) {
 		t.Errorf("mode = %v", st.Mode())
 	}
 

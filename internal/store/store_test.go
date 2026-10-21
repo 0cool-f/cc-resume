@@ -133,7 +133,9 @@ func TestLiveSessions(t *testing.T) {
 	dir := copyTree(t)
 	write := func(name string, pid int, id string) {
 		b, _ := json.Marshal(map[string]any{"pid": pid, "sessionId": id})
-		os.WriteFile(filepath.Join(dir, "sessions", name), b, 0o644)
+		if err := os.WriteFile(filepath.Join(dir, "sessions", name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	write("alive.json", os.Getpid(), idA)
 	write("dead.json", 2147483000, idB)
@@ -167,7 +169,7 @@ func TestPlanDelete(t *testing.T) {
 	var got []string
 	for _, tg := range plan.Targets {
 		rel, _ := filepath.Rel(dir, tg.Path)
-		got = append(got, rel)
+		got = append(got, filepath.ToSlash(rel))
 	}
 	want := []string{
 		"projects/-tmp-demo/" + idD + ".jsonl",

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -615,9 +616,15 @@ func TestPaintedView(t *testing.T) {
 	}
 }
 
-// normalize replaces machine-specific paths in a rendered screen.
+// normalize replaces machine-specific paths in a rendered screen; on Windows
+// it also turns path separators into '/', so the goldens hold one spelling.
+// No screen of these tests holds a literal backslash other than a path's.
 func normalize(s, dir string) string {
-	return strings.ReplaceAll(s, dir, "<claude>")
+	s = strings.ReplaceAll(s, dir, "<claude>")
+	if runtime.GOOS == "windows" {
+		s = strings.ReplaceAll(s, `\`, "/")
+	}
+	return s
 }
 
 func golden(t *testing.T, name, got string) {

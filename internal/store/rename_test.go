@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -72,7 +73,7 @@ func TestRenameRewritesTitleFile(t *testing.T) {
 	if string(got["customTitle"]) != `"fresh"` || string(got["extra"]) != `{"k":[1,2]}` {
 		t.Errorf("title file = %s", b)
 	}
-	if st, _ := os.Stat(file); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(file); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows has no permission bits
 		t.Errorf("mode = %v", st.Mode())
 	}
 	if _, err := os.Stat(file + ".tmp"); err == nil {

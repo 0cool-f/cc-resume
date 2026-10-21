@@ -26,6 +26,7 @@ func TestEncodeProjectDirWindowsPaths(t *testing.T) {
 }
 
 func TestRelInsideFold(t *testing.T) {
+	skipIfCaseInsensitivePaths(t)
 	root := filepath.Join(string(filepath.Separator), "Users", "X", ".claude")
 	for _, c := range []struct {
 		path string
@@ -51,6 +52,7 @@ func TestRelInsideFold(t *testing.T) {
 }
 
 func TestCheckSafeFoldsCase(t *testing.T) {
+	skipIfCaseInsensitivePaths(t)
 	dir := filepath.Join(t.TempDir(), "claude")
 	id := "11111111-0000-4000-8000-000000000001"
 	target := filepath.Join(dir, "Projects", "-x", id+".jsonl")
@@ -165,15 +167,14 @@ func TestLiveSessionsProcStart(t *testing.T) {
 }
 
 func TestDefaultPaths(t *testing.T) {
-	sep := string(filepath.Separator)
-	home := func() (string, error) { return sep + filepath.Join("h", "me"), nil }
+	home := func() (string, error) { return absRoot("h", "me"), nil }
 	env := map[string]string{}
 	get := func(k string) string { return env[k] }
-	if got, err := claudeDirFrom(get, home); err != nil || got != sep+filepath.Join("h", "me", ".claude") {
+	if got, err := claudeDirFrom(get, home); err != nil || got != absRoot("h", "me", ".claude") {
 		t.Errorf("default = %q", got)
 	}
-	env["CLAUDE_CONFIG_DIR"] = sep + filepath.Join("cfg", "claude")
-	if got, err := claudeDirFrom(get, home); err != nil || got != sep+filepath.Join("cfg", "claude") {
+	env["CLAUDE_CONFIG_DIR"] = absRoot("cfg", "claude")
+	if got, err := claudeDirFrom(get, home); err != nil || got != absRoot("cfg", "claude") {
 		t.Errorf("env = %q", got)
 	}
 	if runtime.GOOS == "linux" {

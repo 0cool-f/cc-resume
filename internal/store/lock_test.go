@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -45,7 +46,7 @@ func TestLockLivesInTheClaudeDirectoryWithPrivateMode(t *testing.T) {
 	}
 	defer l.Release()
 	st, err := os.Stat(filepath.Join(dir, ".cc-resume.lock"))
-	if err != nil || st.Mode().Perm() != 0o600 {
+	if err != nil || runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows has no permission bits
 		t.Errorf("lock file: %v %v", st, err)
 	}
 }
@@ -56,7 +57,18 @@ func TestTryLockFailsWhenTheDirectoryIsMissing(t *testing.T) {
 	}
 }
 
+// skipIfOpenFilesCannotBeRemoved skips a test that removes the lock file while
+// it is open: Windows refuses that, so the replacement it simulates cannot
+// happen there.
+func skipIfOpenFilesCannotBeRemoved(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("an open file cannot be removed on Windows")
+	}
+}
+
 func TestTryLockRetriesWhenTheLockFileIsReplacedBeforeLocking(t *testing.T) {
+	skipIfOpenFilesCannotBeRemoved(t)
 	p := filepath.Join(t.TempDir(), ".cc-resume.lock")
 	calls := 0
 	afterLockOpen = func() {
@@ -80,6 +92,7 @@ func TestTryLockRetriesWhenTheLockFileIsReplacedBeforeLocking(t *testing.T) {
 }
 
 func TestTryLockGivesUpAfterThreeReplacements(t *testing.T) {
+	skipIfOpenFilesCannotBeRemoved(t)
 	p := filepath.Join(t.TempDir(), ".cc-resume.lock")
 	calls := 0
 	afterLockOpen = func() { calls++; os.Remove(p) }

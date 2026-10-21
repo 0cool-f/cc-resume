@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -191,7 +192,7 @@ func TestMemoryDeleteTableIndex(t *testing.T) {
 	if got := readFile(t, idx); got != want {
 		t.Errorf("index after delete:\n%q\nwant\n%q", got, want)
 	}
-	if st, _ := os.Stat(idx); st.Mode().Perm() != 0o640 {
+	if st, _ := os.Stat(idx); !permIs(st.Mode(), 0o640) {
 		t.Errorf("index permissions changed to %v", st.Mode().Perm())
 	}
 	left, _ := filepath.Glob(filepath.Join(filepath.Dir(idx), ".MEMORY.md-*"))
@@ -239,6 +240,9 @@ func TestMemoryDeleteRefusals(t *testing.T) {
 func TestDecodeProjectDir(t *testing.T) {
 	if got := DecodeProjectDir("-nonexistent-a-b"); got != "/nonexistent/a/b" {
 		t.Errorf("got %s", got)
+	}
+	if runtime.GOOS == "windows" {
+		return // a '-'-prefixed name encodes a Unix path, which has no directory here
 	}
 	d := t.TempDir()
 	os.MkdirAll(filepath.Join(d, "my-proj"), 0o755)

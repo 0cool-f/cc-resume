@@ -17,13 +17,18 @@ const hashKeyFile = "secrets.key"
 // keyState is the hash key installed by the last useHashKey call, with the
 // directory of its file and its identifier; the secrets cache records the
 // identifier so entries hashed under another key are dropped. While pinned is
-// positive a secret scan runs, and the installed key is not replaced.
+// positive a secret scan runs, and the installed key is not replaced: a scan
+// for another cache directory waits on unpinned until the running scans end,
+// because the key is one per process.
 var keyState struct {
-	mu      sync.Mutex
-	dir, id string
-	set     bool
-	pinned  int
+	mu       sync.Mutex
+	unpinned *sync.Cond
+	dir, id  string
+	set      bool
+	pinned   int
 }
+
+func init() { keyState.unpinned = sync.NewCond(&keyState.mu) }
 
 // useHashKey installs the per-install key stored next to cacheFile as the key
 // of the value hashes, creating the file (mode 0600) on first use, and returns
@@ -39,8 +44,12 @@ func useHashKey(cacheFile string) string {
 
 func useHashKeyLocked(cacheFile string) string {
 	dir := filepath.Dir(cacheFile)
-	if keyState.pinned > 0 && keyState.set && keyState.dir == dir && keyState.id != "" {
-		return keyState.id
+	for keyState.pinned > 0 {
+		if keyState.set && keyState.dir == dir && keyState.id != "" {
+			return keyState.id
+		}
+		// Another directory's key is pinned by a running scan.
+		keyState.unpinned.Wait()
 	}
 	path := filepath.Join(dir, hashKeyFile)
 	key := readHashKey(path)
@@ -65,15 +74,23 @@ func keyID(key []byte) string {
 
 // pinHashKey installs the key for cacheFile and keeps it installed until the
 // returned function is called, so one scan hashes every value under one key;
-// it returns the key's identifier, "" when there is no usable key.
+// it returns the key's identifier, "" when there is no usable key. With no
+// cache file the key installed now is pinned as it is.
 func pinHashKey(cacheFile string) (id string, unpin func()) {
 	keyState.mu.Lock()
 	defer keyState.mu.Unlock()
-	id = useHashKeyLocked(cacheFile)
+	if cacheFile != "" {
+		id = useHashKeyLocked(cacheFile)
+	} else if keyState.pinned == 0 {
+		keyState.set, keyState.dir, keyState.id = true, "", ""
+	}
 	keyState.pinned++
 	return id, func() {
 		keyState.mu.Lock()
 		keyState.pinned--
+		if keyState.pinned == 0 {
+			keyState.unpinned.Broadcast()
+		}
 		keyState.mu.Unlock()
 	}
 }

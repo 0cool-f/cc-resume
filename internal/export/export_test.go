@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -265,7 +266,7 @@ func TestWriteNeverOverwrites(t *testing.T) {
 	if b, _ := os.ReadFile(first); string(b) != "precious" {
 		t.Error("existing export overwritten")
 	}
-	if st, _ := os.Stat(second); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(second); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows has no permission bits
 		t.Errorf("mode = %v", st.Mode())
 	}
 }

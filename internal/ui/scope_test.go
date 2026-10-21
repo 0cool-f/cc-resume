@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -486,12 +487,16 @@ func TestMessageKindsOfActions(t *testing.T) {
 	t.Parallel()
 	p := newP5(t, nil)
 	p.goTo(idP)
+	tmuxKind := noticeErr
+	if runtime.GOOS == "windows" {
+		tmuxKind = noticeInfo // Windows only explains that tmux is not offered
+	}
 	cases := []struct {
 		name string
 		keys []string
 		kind noticeKind
 	}{
-		{"tmux outside tmux", []string{"o"}, noticeErr},
+		{"tmux outside tmux", []string{"o"}, tmuxKind},
 		{"clear an empty selection", []string{"u"}, noticeInfo},
 		{"no findings", []string{"2", "1", "n"}, noticeInfo},
 	}

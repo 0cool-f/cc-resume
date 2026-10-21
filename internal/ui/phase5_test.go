@@ -579,6 +579,7 @@ func tmuxEnv(p *p5, c *Config) {
 }
 
 func TestTmuxResume(t *testing.T) {
+	needTmux(t)
 	t.Parallel()
 	p := newP5(t, func(p *p5, c *Config) {
 		tmuxEnv(p, c)
@@ -611,6 +612,7 @@ func TestTmuxResume(t *testing.T) {
 }
 
 func TestTmuxResumeRefusals(t *testing.T) {
+	needTmux(t)
 	t.Parallel()
 	p := newP5(t, nil)
 	p.goTo(idP)
