@@ -304,7 +304,7 @@ func TestSelectionAutoScrollStartsAndStops(t *testing.T) {
 	// Pointer below the viewport: one tick chain starts.
 	below := tea.MouseMotionMsg{X: cr.x + 2, Y: cr.y + cr.h + 3, Button: tea.MouseLeft}
 	cur, cmd := step(cur, below)
-	if cur.sel.auto != 1 || !hasMsg[selTickMsg](cmdMsgs(cmd)) {
+	if cur.sel.auto != 1 || !hasMsg[selTickMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Fatalf("no tick after leaving below: auto=%d", cur.sel.auto)
 	}
 	if _, again := step(cur, below); again != nil {
@@ -312,7 +312,7 @@ func TestSelectionAutoScrollStartsAndStops(t *testing.T) {
 	}
 	tick := selTickMsg{cur.sel.gen}
 	cur, cmd = step(cur, tick)
-	if cur.vp.YOffset() != 1 || !hasMsg[selTickMsg](cmdMsgs(cmd)) {
+	if cur.vp.YOffset() != 1 || !hasMsg[selTickMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Fatalf("tick did not scroll and re-arm: y=%d", cur.vp.YOffset())
 	}
 	if got := cur.sel.head.line; got != cur.vp.YOffset()+cr.h-1 {
