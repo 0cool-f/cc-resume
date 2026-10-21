@@ -1,0 +1,30 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+4 of 4 · 4.5 KiB   ⠋ scanning secrets 23/81   ███░░░░░░░
+╭─ Sessions · sort: date ────────────────────────────╮╭─ File title wins ──────────────────────────────────────────────╮
+│         DATE ▼      TITLE               MSGS   SIZE││/tmp/other · dddddddd-0000-4000-8000-000000000004               │
+│         01/04 10:00 File title wins        1   443B││2 agents (A) · secrets: scanning…                               │
+│         01/03 10:00 Untitled session p…    1   442B││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│         01/02 10:00 Only AI title          2   540B││                                                                │
+│         01/01 10:05 Last custom            3   3.1K││▌ You                                                           │
+│                                                    ││  Prompt for D                                                  │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+│                                                    ││                                                                │
+╰────────────────────────────────────────────────────╯╰────────────────────────────────────────────────────────────────╯
+⏎ resume · o tmux · c copy cmd · space select · d delete · / search · r filter · S secrets · ? help · q quit

@@ -1,0 +1,30 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+4 of 4 · 4.5 KiB
+╭─ Sessions · sort: date ──────────────────────────────────────────────────────╮
+│    DATE ▼      PROJECT         TITLE                              MSGS   SIZE│
+│    01/04 10:00 /tmp/other      File title wins                       1   443B│
+│    01/03 10:00 /tmp/demo       Untitled session prompt with seco…    1   442B│
+│    01/02 10:00 /tmp/demo       Only AI title                         2   540B│
+│    01/01 10:05 /tmp/demo       Last custom                           3   3.1K│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ File title wins ────────────────────────────────────────────────────────────╮
+│/tmp/other · dddddddd-0000-4000-8000-000000000004                             │
+│2 agents (A)                                                                  │
+│━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│                                                                              │
+│▌ You                                                                         │
+│  Prompt for D                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+⏎ resume · space select · d delete · / search · r filter · ? help · q quit

@@ -1,0 +1,335 @@
+// Package transcript turns a session jsonl into a readable, ANSI-styled
+// conversation.
+package transcript
+
+import (
+	"encoding/json"
+	"fmt"
+	"image/color"
+	"strconv"
+	"strings"
+	"sync"
+
+	"cc-resume/internal/secrets"
+	"cc-resume/internal/store"
+	"charm.land/glamour/v2"
+	"charm.land/lipgloss/v2"
+)
+
+// ItemKind tells what an Item shows.
+type ItemKind int
+
+const (
+	UserItem ItemKind = iota
+	AssistantItem
+	ToolItem
+	CompactItem
+	// GapItem marks lines that were too large to read; Text holds their count.
+	GapItem
+)
+
+// Item is one displayable element of a conversation.
+type Item struct {
+	Kind  ItemKind
+	Text  string
+	Tool  string
+	Input json.RawMessage
+}
+
+// Load parses a session file into displayable items. Tool results, thinking
+// blocks, sidechain turns and injected messages are dropped.
+func Load(path string) ([]Item, error) { return load(path, false) }
+
+// LoadAgent parses a subagent transcript, whose turns are all sidechain
+// turns, into displayable items.
+func LoadAgent(path string) ([]Item, error) { return load(path, true) }
+
+func load(path string, agent bool) ([]Item, error) {
+	var items []Item
+	tooLarge, err := store.ReadRecordsCounted(path, func(_ []byte, r *store.Record) bool {
+		switch r.Type {
+		case "user":
+			t := r.PromptText()
+			if agent {
+				t = r.AgentPromptText()
+			}
+			if t != "" {
+				items = append(items, Item{Kind: UserItem, Text: t})
+			}
+		case "assistant":
+			if (r.IsSidechain && !agent) || r.Message == nil {
+				return true
+			}
+			for _, b := range r.Message.Blocks() {
+				switch b.Type {
+				case "text":
+					if t := strings.TrimSpace(b.Text); t != "" {
+						items = append(items, Item{Kind: AssistantItem, Text: t})
+					}
+				case "tool_use":
+					items = append(items, Item{Kind: ToolItem, Tool: b.Name, Input: b.Input})
+				}
+			}
+		case "system":
+			if r.Subtype == "compact_boundary" {
+				items = append(items, Item{Kind: CompactItem})
+			}
+		}
+		return true
+	})
+	if tooLarge > 0 {
+		items = append(items, Item{Kind: GapItem, Text: strconv.Itoa(tooLarge)})
+	}
+	return items, err
+}
+
+// Options controls Render.
+type Options struct {
+	Width     int
+	Dark      bool
+	Tools     bool
+	Exchanges int // newest exchanges to render; <= 0 renders all
+	// Scan also reports which secrets and exchanges the full transcript would
+	// render masked.
+	Scan bool
+}
+
+// Result is a rendered transcript.
+type Result struct {
+	Text   string
+	Hidden int // exchanges older than the rendered window
+	Total  int
+	Marks  []int // lines of Text holding a masked secret, in order
+	// Prompts holds the line of Text where each rendered user prompt starts, in
+	// order.
+	Prompts []int
+	// Masked is the set of masked secret forms found in the whole rendered
+	// transcript, and FindExch the ordinals of the exchanges (0 is the oldest)
+	// holding one; both are filled only when Options.Scan is set.
+	Masked   map[string]bool
+	FindExch []int
+}
+
+type renderer struct {
+	width           int
+	tools           bool
+	hl              *highlighter
+	muted           lipgloss.Style
+	you             lipgloss.Style
+	bot             lipgloss.Style
+	red             color.Color
+	green           color.Color
+	markOn, markOff string
+	dark            bool
+	// plain skips Markdown: the secret scan pass reads masked values from the
+	// raw text, where wrapping cannot split them.
+	plain bool
+}
+
+const maxTextChars = 12000
+
+// Render formats the newest opt.Exchanges exchanges of items, where an
+// exchange starts at each user prompt.
+func Render(items []Item, opt Options) Result {
+	ld := lipgloss.LightDark(opt.Dark)
+	r := &renderer{
+		width: max(opt.Width, 20),
+		tools: opt.Tools,
+		hl:    newHighlighter(opt.Dark),
+		muted: lipgloss.NewStyle().Foreground(ld(lipgloss.Color("#6b6b6b"), lipgloss.Color("#8a8a8a"))),
+		you:   lipgloss.NewStyle().Bold(true).Foreground(ld(lipgloss.Color("#005f87"), lipgloss.Color("#5fafff"))),
+		bot:   lipgloss.NewStyle().Bold(true).Foreground(ld(lipgloss.Color("#af5f00"), lipgloss.Color("#ffaf5f"))),
+		red:   ld(lipgloss.Color("#b00020"), lipgloss.Color("#ff6b6b")),
+		green: ld(lipgloss.Color("#1a7f37"), lipgloss.Color("#7ee787")),
+	}
+	r.dark = opt.Dark
+	r.markOn, r.markOff = markSequences(lipgloss.NewStyle().Reverse(true).Foreground(r.red))
+
+	total := 0
+	for _, it := range items {
+		if it.Kind == UserItem {
+			total++
+		}
+	}
+	start, hidden := 0, 0
+	if opt.Exchanges > 0 && total > opt.Exchanges {
+		hidden = total - opt.Exchanges
+		seen := 0
+		for i, it := range items {
+			if it.Kind == UserItem {
+				if seen == hidden {
+					start = i
+					break
+				}
+				seen++
+			}
+		}
+	}
+
+	var b strings.Builder
+	line := 0
+	if hidden > 0 {
+		b.WriteString(r.muted.Render(fmt.Sprintf("↑ %d earlier exchanges — scroll to the top to load more", hidden)) + "\n\n")
+		line = 2
+	}
+	var prompts []int
+	lastWasTool := false
+	for _, it := range items[start:] {
+		out := r.item(it, &lastWasTool)
+		if it.Kind == UserItem {
+			prompts = append(prompts, line+1) // the item opens with a blank line
+		}
+		line += strings.Count(out, "\n")
+		b.WriteString(out)
+	}
+	text, marks := r.finish(b.String())
+	res := Result{Text: text, Hidden: hidden, Total: total, Marks: marks, Prompts: prompts}
+	if opt.Scan {
+		res.Masked, res.FindExch = scanItems(items, opt)
+	}
+	return res
+}
+
+// item renders one item; lastWasTool groups consecutive tool lines.
+func (r *renderer) item(it Item, lastWasTool *bool) string {
+	var b strings.Builder
+	switch it.Kind {
+	case UserItem:
+		b.WriteString("\n" + r.you.Render("▌ You") + "\n" + r.markdown(it.Text) + "\n")
+		*lastWasTool = false
+	case AssistantItem:
+		b.WriteString("\n" + r.bot.Render("▌ Claude") + "\n" + r.markdown(it.Text) + "\n")
+		*lastWasTool = false
+	case ToolItem:
+		if !*lastWasTool {
+			b.WriteString("\n")
+		}
+		b.WriteString(r.toolBlock(it.Tool, it.Input) + "\n")
+		*lastWasTool = true
+	case GapItem:
+		b.WriteString("\n" + r.muted.Render(fmt.Sprintf("%s lines too large to show were skipped", it.Text)) + "\n")
+		*lastWasTool = false
+	case CompactItem:
+		rule := strings.Repeat("─", max(r.width/2-14, 3))
+		b.WriteString("\n" + r.muted.Render(rule+" conversation compacted "+rule) + "\n")
+		*lastWasTool = false
+	}
+	return b.String()
+}
+
+// scanItems renders every item without Markdown styling and collects the
+// masked forms and the exchanges that contain them.
+func scanItems(items []Item, opt Options) (map[string]bool, []int) {
+	r := &renderer{width: max(opt.Width, 20), tools: opt.Tools, hl: newHighlighter(opt.Dark), plain: true}
+	masked := map[string]bool{}
+	var exch []int
+	ord, lastWasTool := -1, false
+	for _, it := range items {
+		if it.Kind == UserItem {
+			ord++
+		}
+		out := r.item(it, &lastWasTool)
+		if !strings.Contains(out, secrets.MarkOpen) {
+			continue
+		}
+		for _, part := range strings.Split(out, secrets.MarkOpen)[1:] {
+			if before, _, ok := strings.Cut(part, secrets.MarkClose); ok {
+				masked[before] = true
+			}
+		}
+		if o := max(ord, 0); len(exch) == 0 || exch[len(exch)-1] != o {
+			exch = append(exch, o)
+		}
+	}
+	return masked, exch
+}
+
+func (r *renderer) markdown(s string) string {
+	s = safe(s)
+	if len(s) > maxTextChars {
+		s = strings.ToValidUTF8(s[:maxTextChars], "") + "\n\n… (truncated)"
+	}
+	if r.plain {
+		return s
+	}
+	return strings.Trim(markdownRaw(s, r.width, r.dark), "\n")
+}
+
+var (
+	mdMu    sync.Mutex
+	mdCache = map[[2]int]*glamour.TermRenderer{}
+)
+
+// maxMDRenderers bounds the cached glamour renderers (width and theme).
+const maxMDRenderers = 16
+
+// Markdown renders md as styled terminal text wrapped to width. Renderers are
+// shared per width and theme; on failure the input is returned unchanged.
+func Markdown(md string, width int, dark bool) string {
+	return strings.Trim(markdownRaw(md, max(width, 20), dark), "\n")
+}
+
+// markdownRaw renders md with the shared renderer of width and theme, keeping
+// glamour's surrounding newlines. A glamour renderer is not safe for
+// concurrent use, so the lock is held while it renders.
+func markdownRaw(md string, width int, dark bool) string {
+	d := 0
+	style := "light"
+	if dark {
+		d, style = 1, "dark"
+	}
+	mdMu.Lock()
+	defer mdMu.Unlock()
+	r := mdCache[[2]int{width, d}]
+	if r == nil {
+		var err error
+		r, err = glamour.NewTermRenderer(glamour.WithStandardStyle(style), glamour.WithWordWrap(max(width-2, 20)))
+		if err != nil {
+			return md
+		}
+		// Each resize gives a new width; the set is dropped rather than grown
+		// without bound.
+		if len(mdCache) >= maxMDRenderers {
+			clear(mdCache)
+		}
+		mdCache[[2]int{width, d}] = r
+	}
+	out, err := r.Render(md)
+	if err != nil {
+		return md
+	}
+	return out
+}
+
+// markSequences returns the escape sequences that switch the style on and
+// off around a masked secret.
+func markSequences(st lipgloss.Style) (on, off string) {
+	probe := st.Render("X")
+	if before, after, ok := strings.Cut(probe, "X"); ok {
+		return before, after
+	}
+	return "", ""
+}
+
+// finish turns the secret sentinels left by redaction into highlighting and
+// returns the lines that contain one.
+func (r *renderer) finish(s string) (string, []int) {
+	if !strings.ContainsAny(s, secrets.MarkOpen+secrets.MarkClose) {
+		return s, nil
+	}
+	lines := strings.Split(s, "\n")
+	var marks []int
+	for i, l := range lines {
+		opens := strings.Count(l, secrets.MarkOpen)
+		if opens > 0 {
+			marks = append(marks, i)
+		}
+		l = strings.ReplaceAll(l, secrets.MarkOpen, r.markOn)
+		l = strings.ReplaceAll(l, secrets.MarkClose, r.markOff)
+		if opens > strings.Count(lines[i], secrets.MarkClose) {
+			l += r.markOff
+		}
+		lines[i] = l
+	}
+	return strings.Join(lines, "\n"), marks
+}

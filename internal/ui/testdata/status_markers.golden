@@ -1,0 +1,30 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+6 of 6 · 4.5 KiB   ○ stub: metadata only
+╭─ Sessions · sort: date ─────────────────────────────────────╮╭─ stub title ──────────────────────────────────────────────────────────────╮
+│    DATE ▼      PROJECT      TITLE                MSGS   SIZE││/tmp/st · 72018e3b-2899-416f-85ea-18a314809296                             │
+│    01/06 13:00 /tmp/st      clean prompt            1   173B││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│  ● 01/06 12:00 /tmp/st      plain prompt            1   310B││                                                                           │
+│  ● 01/06 11:00 /tmp/st      continued prompt        1   314B││This session has no conversation: only metadata records (ai-title, agent-  │
+│  ○ 01/06 10:00 /tmp/st      empty title             0   311B││name). Size comes from: file-history 2.9 KiB, jsonl 188 B.                 │
+│  ● 01/06 09:00 /tmp/st      live prompt             1   309B││                                                                           │
+│  ○ 01/06 08:00 /tmp/st      stub title              0   3.1K││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+╰─────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────────╯
+⏎ resume · o tmux · c copy cmd · space select · d delete · / search · r filter · ? help · q quit

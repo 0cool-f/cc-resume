@@ -1,0 +1,13 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+10 of 10 · 1.3 KiB   ✓ 2 selected (211 B)   2 not in index   2 broken index rows
+Delete 2 selected memories · 1 file, 211 B · permanent
+
+/tmp/other
+       211 B  <claude>/projects/-tmp-demo/memory/user_role.md
+    (index row only)  gone.md
+  MEMORY.md: 2 line(s) removed
+    3 -- [User role](user_role.md) — senior engineer, prefers terse answers
+    5 -- [Gone note](gone.md) — this file no longer exists
+    6  kept (names several files): - [Two files](user_role.md) and [again](feedback_testing.md) — ambiguous line naming…
+
+y delete permanently · n/esc cancel

@@ -1,0 +1,97 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    # correctness
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - errorlint        # %w and errors.Is/As instead of == and type switches on errors
+    - nilerr           # returning nil while an error is in hand
+    - bodyclose
+    - durationcheck
+    - makezero
+    - copyloopvar
+    # security
+    - gosec
+    # context and concurrency
+    - contextcheck
+    - noctx
+    # hygiene
+    - misspell
+    - nolintlint
+    - unconvert
+    - usestdlibvars
+    - usetesting       # t.TempDir, t.Context, t.Setenv in tests
+
+  settings:
+    errcheck:
+      # Closing a file opened for reading and best-effort cleanup of a
+      # temporary file have no useful error to act on.
+      exclude-functions:
+        - (*os.File).Close
+        - os.Remove
+        - os.RemoveAll
+        - (io.Closer).Close
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - fmt.Fprint
+        - (*strings.Builder).WriteString
+        - (*strings.Builder).WriteByte
+        - (*bytes.Buffer).WriteString
+        - (*bytes.Buffer).Write
+    gosec:
+      excludes:
+        # G304 (file path from a variable) is what this program does: every
+        # path is checked by store.CheckSafe / safeio before it is opened.
+        - G304
+        # G301/G302/G306: directory and file modes are chosen per file and
+        # covered by the cache privacy rule in AGENTS.md.
+        - G301
+        - G302
+        - G306
+        # G204: claude and tmux are run with separate arguments after
+        # store.ValidSessionID, never through a shell.
+        - G204
+    misspell:
+      # No locale: the project writes British English (cancelled, labelled)
+      # consistently, user-facing messages included.
+      locale: ""
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    generated: lax
+    rules:
+      # Tests write fixtures with fixed modes and ignore cleanup errors.
+      - path: _test\.go
+        linters: [errcheck, gosec, errorlint]
+      # A WalkDir callback skips an entry it cannot read on purpose: sizes,
+      # ages and listings are best effort, the safety checks are elsewhere.
+      - linters: [nilerr]
+        text: "error is not nil .* but it returns nil"
+      # claude (resume), tmux and the clipboard helpers outlive the call that
+      # starts them or are waited for to completion; nothing should cancel them.
+      - linters: [noctx]
+        text: "os/exec.Command must not be called"
+      # The scan helpers below the redactor take no context: a line or a chunk
+      # is the unit of cancellation, which the callers check between them.
+      - linters: [contextcheck]
+        text: "lineMatches->findLong"
+      # De Morgan rewrites of byte-class tests read worse than the original.
+      - linters: [staticcheck]
+        text: "QF1001"
+      # G104 duplicates errcheck with the exclusions above applied.
+      - linters: [gosec]
+        text: "G104"
+
+formatters:
+  enable:
+    - gofmt
