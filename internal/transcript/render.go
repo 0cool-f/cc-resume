@@ -273,6 +273,7 @@ func Markdown(md string, width int, dark bool) string {
 // glamour's surrounding newlines. A glamour renderer is not safe for
 // concurrent use, so the lock is held while it renders.
 func markdownRaw(md string, width int, dark bool) string {
+	warmStyles()
 	d := 0
 	style := "light"
 	if dark {
