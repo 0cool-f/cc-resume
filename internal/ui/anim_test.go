@@ -626,7 +626,7 @@ func TestFlashFramesEndOnPlainSuccess(t *testing.T) {
 	p := newPalette(true)
 	m.ok("renamed to \"x\"")
 	m, cmd := step(m, tea.WindowSizeMsg{Width: 140, Height: 40})
-	if !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgs(cmd)) {
+	if !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Fatal("no flash scheduled for a success message")
 	}
 	var seq []string
@@ -642,7 +642,7 @@ func TestFlashFramesEndOnPlainSuccess(t *testing.T) {
 		steps++
 		if m.anim.flash.active {
 			seq = append(seq, m.noticeSeg(p).text)
-			if !hasMsg[flashMsg](cmdMsgs(c)) {
+			if !hasMsg[flashMsg](cmdMsgsWithin(c, jobMsgWait)) {
 				t.Fatal("flash chain broke before the last frame")
 			}
 		} else if c != nil {
@@ -708,11 +708,11 @@ func TestDeleteFlashesAfterSuccess(t *testing.T) {
 	t.Parallel()
 	m := animModel(t, false)
 	m, cmd := step(m, deleteDoneMsg{removed: map[string]bool{}, planned: 1})
-	if m.notice != noticeOK || !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgs(cmd)) {
+	if m.notice != noticeOK || !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Errorf("delete success did not flash: %q", m.message)
 	}
 	m, cmd = step(m, exportDoneMsg{paths: []string{"/tmp/x.md"}})
-	if m.notice != noticeOK || !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgs(cmd)) {
+	if m.notice != noticeOK || !m.anim.flash.active || !hasMsg[flashMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Errorf("export success did not flash: %q", m.message)
 	}
 }

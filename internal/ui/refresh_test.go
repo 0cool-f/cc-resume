@@ -37,7 +37,7 @@ func TestLivePollSchedulesAndStops(t *testing.T) {
 		t.Error("Init does not start the poll chain")
 	}
 	next, cmd := m.Update(livePollMsg{live: store.Liveness{}})
-	if !hasMsg[livePollMsg](cmdMsgs(cmd)) {
+	if !hasMsg[livePollMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Error("a poll result does not schedule the next poll")
 	}
 	// Quitting ends the chain.
@@ -55,7 +55,7 @@ func TestLivePollSchedulesUnderNoAnim(t *testing.T) {
 		t.Fatal("harness must run with NoAnim")
 	}
 	_, cmd := h.m.Update(livePollMsg{live: store.Liveness{}})
-	if !hasMsg[livePollMsg](cmdMsgs(cmd)) {
+	if !hasMsg[livePollMsg](cmdMsgsWithin(cmd, jobMsgWait)) {
 		t.Error("no poll under NoAnim")
 	}
 }
