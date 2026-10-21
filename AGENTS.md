@@ -15,7 +15,8 @@ cc-resume: Go + Bubble Tea v2 TUI to browse, resume, export, redact and permanen
 - `internal/textsafe`: strips terminal control characters from transcript-derived text.
 
 ## Build and test
-- Podman via the Makefile only, no host Go: `make build`, `make test`, `make vet`, `make lint` (golangci-lint, `.golangci.yml`, for linux, darwin and windows; every `//nolint` names its linter and says why), `make fmt`, `make crossvet`, `make race` (tests under the race detector, `CGO_ENABLED=1`; run it before finishing when touching goroutines, background jobs, caches or file writes), `make release` (binaries and `SHA256SUMS` in `dist/`).
+- Podman via the Makefile only, no host Go: `make build`, `make test`, `make vet`, `make lint` (golangci-lint, `.golangci.yml`, for linux, darwin and windows; every `//nolint` names its linter and says why), `make fmt`, `make crossvet`, `make race` (tests under the race detector, `CGO_ENABLED=1`; run it before finishing when touching goroutines, background jobs, caches or file writes), `make release` (binaries and `SHA256SUMS` in `dist/`, built by `scripts/release.sh`, which the release workflow runs too: static, `-trimpath`, empty build id, reproducible).
+- Releases: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: the full CI on the tagged commit, the build, a build-provenance attestation and a GitHub release with generated notes (a tag with `-` is a pre-release). Running it by hand is a dry run that only uploads the files as an artifact.
 - One package: `make test PKG=./internal/ui`. Rewrite goldens: `make test PKG=./internal/ui TESTARGS=-update` (same for `./internal/export`); review the golden diff.
 
 ## Hard rules

@@ -43,15 +43,7 @@ crossvet:
 
 # release writes static binaries for every target and SHA256SUMS into dist/.
 release:
-	rm -rf dist
-	mkdir -p dist
-	@for t in $(TARGETS); do \
-		os=$${t%/*}; arch=$${t#*/}; ext=; \
-		if [ $$os = windows ]; then ext=.exe; fi; \
-		out=dist/cc-resume_$${os}_$${arch}$$ext; echo "build $$out"; \
-		$(PODMAN) -e GOOS=$$os -e GOARCH=$$arch $(IMAGE) go build -trimpath -ldflags "$(LDFLAGS)" -o $$out . || exit 1; \
-	done
-	cd dist && sha256sum cc-resume_* > SHA256SUMS
+	$(PODMAN) -e VERSION=$(VERSION) -e TARGETS="$(TARGETS)" $(IMAGE) sh scripts/release.sh
 
 fmt:
 	podman run --rm --userns=keep-id -e HOME=/tmp/home -v $(CURDIR):/src -w /src $(IMAGE) gofmt -w .

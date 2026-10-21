@@ -144,12 +144,12 @@ Other targets: `make test` (optionally `PKG=./internal/ui` and `TESTARGS=...`), 
 
 ### Installing a release binary
 
-The commands below download the binary for your system into a per-user directory, verify it against `SHA256SUMS` and make it executable. Run them again to update. `https://gitlab.example.com/tools/cc-resume` is a placeholder for the project's release page.
+The commands below download the binary for your system from the [latest GitHub release](https://github.com/0cool-f/cc-resume/releases/latest) into a per-user directory, verify it against `SHA256SUMS` and make it executable. Run them again to update. The binaries are static (no libc or other runtime needed) and built reproducibly by `scripts/release.sh`: the same commit and Go version give the same bytes, so `make release VERSION=<tag>` reproduces a published file. Each release also carries a signed build-provenance attestation; with the GitHub CLI, `gh attestation verify <file> --repo 0cool-f/cc-resume` checks that a file was built by this repository's release workflow from the tagged commit.
 
 **Linux** (installs to `~/.local/bin/cc-resume`):
 
 ```sh
-base=https://gitlab.example.com/tools/cc-resume/-/releases/permalink/latest/downloads
+base=https://github.com/0cool-f/cc-resume/releases/latest/download
 file=cc-resume_linux_$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
 mkdir -p ~/.local/bin && cd "$(mktemp -d)" &&
 curl -fsSLO "$base/$file" && curl -fsSLO "$base/SHA256SUMS" &&
@@ -160,7 +160,7 @@ install -m755 "$file" ~/.local/bin/cc-resume && cc-resume --version
 **macOS** (Intel or Apple Silicon; requires Homebrew, installs to `$(brew --prefix)/bin/cc-resume`, which is already in PATH):
 
 ```sh
-base=https://gitlab.example.com/tools/cc-resume/-/releases/permalink/latest/downloads
+base=https://github.com/0cool-f/cc-resume/releases/latest/download
 file=cc-resume_darwin_$(uname -m | sed 's/x86_64/amd64/')
 cd "$(mktemp -d)" &&
 curl -fsSLO "$base/$file" && curl -fsSLO "$base/SHA256SUMS" &&
@@ -173,7 +173,7 @@ Files fetched with `curl` are not quarantined by Gatekeeper. A binary downloaded
 **Windows** (PowerShell, installs to `%USERPROFILE%\bin\cc-resume.exe`):
 
 ```powershell
-$base = 'https://gitlab.example.com/tools/cc-resume/-/releases/permalink/latest/downloads'
+$base = 'https://github.com/0cool-f/cc-resume/releases/latest/download'
 $file = 'cc-resume_windows_amd64.exe'
 $dir  = Join-Path $env:USERPROFILE 'bin'
 New-Item -ItemType Directory -Force $dir | Out-Null
