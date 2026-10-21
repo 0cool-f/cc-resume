@@ -8,7 +8,6 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters"
 	"github.com/alecthomas/chroma/v2/lexers"
-	"github.com/alecthomas/chroma/v2/styles"
 )
 
 // highlighter turns source text into ANSI-colored lines.
@@ -22,7 +21,7 @@ func newHighlighter(dark bool) *highlighter {
 	if dark {
 		name = "monokai"
 	}
-	return &highlighter{style: styles.Get(name), fmtr: formatters.Get("terminal256")}
+	return &highlighter{style: ChromaStyle(name), fmtr: formatters.Get("terminal256")}
 }
 
 func lexerFor(filename, language string) chroma.Lexer {

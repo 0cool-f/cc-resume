@@ -11,7 +11,6 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/alecthomas/chroma/v2/lexers"
-	"github.com/alecthomas/chroma/v2/styles"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -63,7 +62,7 @@ func highlight(fm *chromahtml.Formatter, code, lang string) string {
 		return "<pre>" + html.EscapeString(code) + "</pre>"
 	}
 	var buf bytes.Buffer
-	if err := fm.Format(&buf, styles.Get("github"), it); err != nil {
+	if err := fm.Format(&buf, transcript.ChromaStyle("github"), it); err != nil {
 		return "<pre>" + html.EscapeString(code) + "</pre>"
 	}
 	return buf.String()
@@ -71,8 +70,8 @@ func highlight(fm *chromahtml.Formatter, code, lang string) string {
 
 func chromaCSS(fm *chromahtml.Formatter) string {
 	var light, dark bytes.Buffer
-	_ = fm.WriteCSS(&light, styles.Get("github"))
-	_ = fm.WriteCSS(&dark, styles.Get("monokai"))
+	_ = fm.WriteCSS(&light, transcript.ChromaStyle("github"))
+	_ = fm.WriteCSS(&dark, transcript.ChromaStyle("monokai"))
 	return light.String() + "@media (prefers-color-scheme:dark){\n" + dark.String() + "}\n"
 }
 
