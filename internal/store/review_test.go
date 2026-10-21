@@ -173,6 +173,9 @@ func TestSessionMetadataIsMasked(t *testing.T) {
 
 func globDirs(t *testing.T) (parent, real, decoy string) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows file names cannot hold * or ?, so no Claude directory can carry glob metacharacters")
+	}
 	parent = t.TempDir()
 	real = filepath.Join(parent, "cl[ab]ude*")
 	decoy = filepath.Join(parent, "claude")

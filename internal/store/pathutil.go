@@ -52,17 +52,16 @@ func sameName(a, b string, fold bool) bool {
 	return a == b || fold && strings.EqualFold(a, b)
 }
 
-// resolveDir returns the absolute form of dir with symbolic links resolved,
-// or the plain absolute form when it cannot be resolved.
+// resolveDir returns the absolute form of dir with symbolic links resolved in
+// its longest existing prefix (resolveLoose), so a directory that does not
+// exist yet is compared in the same terms as its resolved root: on macOS the
+// temporary directory lives under the /var -> /private/var link.
 func resolveDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
 	}
-	if real, err := filepath.EvalSymlinks(abs); err == nil {
-		return real, nil
-	}
-	return abs, nil
+	return resolveLoose(abs), nil
 }
 
 // topLevelDirs are the directories of a Claude directory that may be symbolic

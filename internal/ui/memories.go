@@ -422,7 +422,7 @@ func (m Model) memConfirmView(p palette) string {
 	for _, pp := range pl.Projects {
 		emit(p.accent.Render(TildePath(pp.Project)))
 		for _, t := range pp.Files {
-			emit(fmt.Sprintf("    %8s  %s", HumanSize(t.Size), TildePath(t.Path)))
+			emit(targetLine(m, t.Size, t.Path))
 		}
 		for _, n := range pp.Names {
 			if !hasTarget(pp.Files, n) {

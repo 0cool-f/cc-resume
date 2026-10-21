@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -239,6 +240,9 @@ func TestMemoryDeleteRefusals(t *testing.T) {
 func TestDecodeProjectDir(t *testing.T) {
 	if got := DecodeProjectDir("-nonexistent-a-b"); got != "/nonexistent/a/b" {
 		t.Errorf("got %s", got)
+	}
+	if runtime.GOOS == "windows" {
+		return // a '-'-prefixed name encodes a Unix path, which has no directory here
 	}
 	d := t.TempDir()
 	os.MkdirAll(filepath.Join(d, "my-proj"), 0o755)

@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -104,7 +105,7 @@ func TestSecretCacheRoundTrip(t *testing.T) {
 			t.Fatal("cache file contains a cleartext value or fragment")
 		}
 	}
-	if st, _ := os.Stat(cache); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(cache); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows has no permission bits
 		t.Errorf("cache mode = %v", st.Mode())
 	}
 	warm := scanAll(t, dir, cache)[id]

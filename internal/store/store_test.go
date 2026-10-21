@@ -169,7 +169,7 @@ func TestPlanDelete(t *testing.T) {
 	var got []string
 	for _, tg := range plan.Targets {
 		rel, _ := filepath.Rel(dir, tg.Path)
-		got = append(got, rel)
+		got = append(got, filepath.ToSlash(rel))
 	}
 	want := []string{
 		"projects/-tmp-demo/" + idD + ".jsonl",

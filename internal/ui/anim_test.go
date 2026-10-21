@@ -18,7 +18,16 @@ import (
 // cmdMsgs runs cmd and every command of its batches and returns the messages
 // that arrive within a short deadline; commands that block longer (a wait on a
 // channel) contribute nothing.
-func cmdMsgs(cmd tea.Cmd) []tea.Msg {
+func cmdMsgs(cmd tea.Cmd) []tea.Msg { return cmdMsgsWithin(cmd, 250*time.Millisecond) }
+
+// jobMsgWait is how long the helpers that drive a background job wait for its
+// next message: with the tests running in parallel under the race detector a
+// step of real file work can take seconds, and a shorter wait would mistake
+// a slow job for one that sent nothing.
+const jobMsgWait = 20 * time.Second
+
+// cmdMsgsWithin is cmdMsgs with the given deadline.
+func cmdMsgsWithin(cmd tea.Cmd, wait time.Duration) []tea.Msg {
 	if cmd == nil {
 		return nil
 	}
@@ -29,12 +38,12 @@ func cmdMsgs(cmd tea.Cmd) []tea.Msg {
 		if b, ok := msg.(tea.BatchMsg); ok {
 			var out []tea.Msg
 			for _, c := range b {
-				out = append(out, cmdMsgs(c)...)
+				out = append(out, cmdMsgsWithin(c, wait)...)
 			}
 			return out
 		}
 		return []tea.Msg{msg}
-	case <-time.After(250 * time.Millisecond):
+	case <-time.After(wait):
 		return nil
 	}
 }
@@ -272,7 +281,7 @@ func stepRedact(t *testing.T, m Model, cmd tea.Cmd, each func(Model)) (Model, []
 	t.Helper()
 	var seen []redactMsg
 	for range 10000 {
-		msgs := cmdMsgs(cmd)
+		msgs := cmdMsgsWithin(cmd, jobMsgWait)
 		var rm *redactMsg
 		for _, msg := range msgs {
 			if r, ok := msg.(redactMsg); ok {

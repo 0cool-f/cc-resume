@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	posixpath "path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -184,19 +185,21 @@ func unquote(v string) string {
 
 // DecodeProjectDir turns an encoded projects/ directory name back into a path
 // by preferring directories that exist; names containing dashes are ambiguous,
-// so unmatched parts fall back to one path component each.
+// so unmatched parts fall back to one path component each. A name starting
+// with '-' encodes a Unix path, so the result uses '/' on every OS (it is
+// shown, and on Windows it names the session of another machine).
 func DecodeProjectDir(name string) string {
 	parts := strings.Split(strings.TrimPrefix(name, "-"), "-")
 	cur := "/"
 	for i := 0; i < len(parts); {
 		next := i + 1
 		for j := len(parts); j > i+1; j-- {
-			if st, err := os.Stat(filepath.Join(cur, strings.Join(parts[i:j], "-"))); err == nil && st.IsDir() {
+			if st, err := os.Stat(posixpath.Join(cur, strings.Join(parts[i:j], "-"))); err == nil && st.IsDir() {
 				next = j
 				break
 			}
 		}
-		cur = filepath.Join(cur, strings.Join(parts[i:next], "-"))
+		cur = posixpath.Join(cur, strings.Join(parts[i:next], "-"))
 		i = next
 	}
 	return cur

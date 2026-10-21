@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -22,8 +23,13 @@ func claudeModel(flag string, env map[string]string, path string) Model {
 	}}
 }
 
+// writeBin writes a file standing for a program: with an execute bit in mode
+// it is executable, which on Windows (no permission bits) means an .exe name.
 func writeBin(t *testing.T, name string, mode os.FileMode) string {
 	t.Helper()
+	if runtime.GOOS == "windows" && mode&0o111 != 0 {
+		name += ".exe"
+	}
 	p := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(p, []byte("#!/bin/sh\n"), mode); err != nil {
 		t.Fatal(err)
@@ -107,6 +113,7 @@ func TestResumeRefusedWithoutClaude(t *testing.T) {
 }
 
 func TestTmuxResumeUsesClaudeBin(t *testing.T) {
+	needTmux(t)
 	t.Parallel()
 	bin := writeBin(t, "claude", 0o755)
 	p := newP5(t, func(p *p5, c *Config) {
