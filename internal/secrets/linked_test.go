@@ -63,7 +63,7 @@ func TestRedactLinkedFileReplacesEveryLink(t *testing.T) {
 			t.Errorf("%s = %q", filepath.Base(p), got)
 		}
 	}
-	if !a.ModTime().Equal(before.ModTime()) || a.Mode().Perm() != 0o640 || b.Mode().Perm() != 0o640 {
+	if !a.ModTime().Equal(before.ModTime()) || !permIs(a.Mode(), 0o640) || !permIs(b.Mode(), 0o640) {
 		t.Errorf("mtime %v mode %v, want %v and 0640", a.ModTime(), a.Mode().Perm(), before.ModTime())
 	}
 	noTemps(t, filepath.Dir(path))

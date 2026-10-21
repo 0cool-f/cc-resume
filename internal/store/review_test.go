@@ -127,10 +127,10 @@ func TestIndexCacheHoldsNoSecretsAndIsPrivate(t *testing.T) {
 		t.Error("the index cache holds a secret in clear text")
 	}
 	if runtime.GOOS != "windows" {
-		if st, _ := os.Stat(cache); st.Mode().Perm() != 0o600 {
+		if st, _ := os.Stat(cache); !permIs(st.Mode(), 0o600) {
 			t.Errorf("cache file mode = %v", st.Mode().Perm())
 		}
-		if st, _ := os.Stat(cacheDir); st.Mode().Perm() != 0o700 {
+		if st, _ := os.Stat(cacheDir); runtime.GOOS != "windows" && st.Mode().Perm() != 0o700 {
 			t.Errorf("cache dir mode = %v", st.Mode().Perm())
 		}
 	}

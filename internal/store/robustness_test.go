@@ -297,7 +297,7 @@ func TestHashKeyFileOpenToOthersIsReplaced(t *testing.T) {
 	if second == "" || second == first {
 		t.Errorf("a key readable by others was kept (%q then %q)", first, second)
 	}
-	if st, _ := os.Stat(keyFile); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(keyFile); !permIs(st.Mode(), 0o600) {
 		t.Errorf("mode = %v", st.Mode().Perm())
 	}
 }

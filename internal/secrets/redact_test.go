@@ -115,7 +115,7 @@ func TestRedactJSONLForms(t *testing.T) {
 		t.Errorf("rescan finds %d values", len(fs))
 	}
 	st, _ := os.Stat(path)
-	if st.Mode().Perm() != 0o640 || !st.ModTime().Equal(mt) {
+	if !permIs(st.Mode(), 0o640) || !st.ModTime().Equal(mt) {
 		t.Errorf("mode %v mtime %v", st.Mode(), st.ModTime())
 	}
 	if ents, _ := os.ReadDir(dir); len(ents) != 1 {
@@ -242,7 +242,7 @@ func TestRedactText(t *testing.T) {
 		t.Error("rescan finds values")
 	}
 	st, _ := os.Stat(path)
-	if st.Mode().Perm() != 0o600 {
+	if !permIs(st.Mode(), 0o600) {
 		t.Errorf("mode %v", st.Mode())
 	}
 }

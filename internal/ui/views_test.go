@@ -390,7 +390,7 @@ func TestOrphansDeleteCancel(t *testing.T) {
 	h.orphGo("tasks", "session-ffffffff")
 	h.press("d")
 	s := h.screen()
-	if h.model().mode != modeConfirm || !strings.Contains(s, "tasks/session-ffffffff") || !strings.Contains(s, "Delete this orphan") {
+	if h.model().mode != modeConfirm || !strings.Contains(s, filepath.Join("tasks", "session-ffffffff")) || !strings.Contains(s, "Delete this orphan") {
 		t.Errorf("dialog:\n%s", s)
 	}
 	h.press("n")

@@ -192,7 +192,7 @@ func TestMemoryDeleteTableIndex(t *testing.T) {
 	if got := readFile(t, idx); got != want {
 		t.Errorf("index after delete:\n%q\nwant\n%q", got, want)
 	}
-	if st, _ := os.Stat(idx); st.Mode().Perm() != 0o640 {
+	if st, _ := os.Stat(idx); !permIs(st.Mode(), 0o640) {
 		t.Errorf("index permissions changed to %v", st.Mode().Perm())
 	}
 	left, _ := filepath.Glob(filepath.Join(filepath.Dir(idx), ".MEMORY.md-*"))
