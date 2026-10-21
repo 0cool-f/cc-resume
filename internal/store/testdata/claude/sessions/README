@@ -1,0 +1,3 @@
+Keeps this directory in git: the tests write pid files here, and git does not
+track empty directories. LiveState reads only *.json files, so this file is
+ignored.

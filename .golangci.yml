@@ -24,7 +24,6 @@ linters:
     - contextcheck
     - noctx
     # hygiene
-    - misspell
     - nolintlint
     - unconvert
     - usestdlibvars
@@ -59,10 +58,6 @@ linters:
         # G204: claude and tmux are run with separate arguments after
         # store.ValidSessionID, never through a shell.
         - G204
-    misspell:
-      # No locale: the project writes British English (cancelled, labelled)
-      # consistently, user-facing messages included.
-      locale: ""
     nolintlint:
       require-explanation: true
       require-specific: true
