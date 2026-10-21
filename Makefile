@@ -1,4 +1,4 @@
-IMAGE := docker.io/library/golang:1.27.2
+IMAGE := docker.io/library/golang:1.27.3
 PODMAN := podman run --rm --userns=keep-id -e HOME=/tmp/home -e GOMODCACHE=/gomod -e GOCACHE=/gocache -e CGO_ENABLED=0 \
 	-v $(CURDIR):/src -w /src -v cc-resume-gomod:/gomod -v cc-resume-gocache:/gocache
 GO := $(PODMAN) $(IMAGE) go
