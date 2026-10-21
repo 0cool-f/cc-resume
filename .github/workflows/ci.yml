@@ -130,7 +130,7 @@ jobs:
         run: go test -run=NONE -fuzz=FuzzEngineMatchesReference -fuzztime=2m ./internal/secrets
       - name: Keep the failing input
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-corpus
           path: internal/secrets/testdata/fuzz
