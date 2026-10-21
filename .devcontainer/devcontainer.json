@@ -1,0 +1,9 @@
+{
+  "name": "cc-resume",
+  "image": "docker.io/library/golang:1.27.2",
+  "runArgs": ["--userns=keep-id"],
+  "containerEnv": { "CGO_ENABLED": "0" },
+  "customizations": {
+    "vscode": { "extensions": ["golang.go"] }
+  }
+}

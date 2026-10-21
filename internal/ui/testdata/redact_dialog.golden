@@ -1,0 +1,19 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+5 of 5 · 15.0 KiB
+Redact secrets in this session · files are replaced by redacted copies
+Redaction does not revoke credentials: they were already sent to the API. Rotate them.
+
+› [x] aws-access-key-id        1 finding · 1 session
+  [x] private-key              1 finding · 1 session
+  [x] github-token             1 finding · 1 session
+  [x] jwt                      1 finding · 1 session
+  [ ] generic-assignment       1 finding · 1 session
+  generic-assignment is off by default: it has the highest false-positive rate
+
+99999999-0000-4000-8000-000000000009  filler question 0
+    main                                     2 values
+    subagent agent-1                         1 value
+    tool-result out.txt                      1 value
+    file-history/deadbeef@v1                 1 value
+
+↑↓ move · space toggle rule · y redact · n/esc cancel

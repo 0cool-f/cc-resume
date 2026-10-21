@@ -1,0 +1,2 @@
+{"isSidechain":false,"type":"user","message":{"role":"user","content":"<command-name>/clear</command-name>"},"timestamp":"2026-03-01T10:00:00.000Z","cwd":"/tmp/demo","sessionId":"cccccccc-0000-4000-8000-000000000003"}
+{"isSidechain":false,"type":"user","message":{"role":"user","content":"Untitled session prompt\nwith second line"},"timestamp":"2026-03-01T10:00:01.000Z","cwd":"/tmp/demo","sessionId":"cccccccc-0000-4000-8000-000000000003"}

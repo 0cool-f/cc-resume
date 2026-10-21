@@ -1,0 +1,40 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+6 of 6 · 38.0 KiB
+Keys · Sessions
+
+  ↑↓ / jk, pgup/pgdn, g/G    move (scroll when the preview has focus)
+  g / Home, G / End          preview focused: beginning (loads every exchange) / end
+  click DATE/PROJECT/SIZE    sort by the underlined header; click again to reverse
+  space / a / u              select / select all shown / clear the selection
+  ⏎                          resume in this terminal and quit
+  o                          resume in a new tmux window (needs $TMUX; not on Windows)
+  d                          delete the selection, or this session when nothing is selected
+  c                          copy the resume command (cd <cwd> && claude --resume <id>; PowerShell on Windows)
+  drag / dbl / triple click  select text in the preview and copy it (word / line on dbl / triple click)
+  R                          rename the session
+  e                          export the selection, or this session (Markdown or HTML)
+  A                          pick a subagent transcript; esc returns
+  L                          pick a linked session (continued/forked) and jump to it
+  /                          search titles & metadata; tab in the prompt: full text (⏎ runs it)
+  s                          cycle sort
+  p                          scope: only the launch directory's project
+  r                          Filter dialog: narrow the list by criteria (⏎ applies)
+  t                          toggle tool details in the preview (title shows tools on)
+  S                          scope: only sessions with secrets
+  n / N                      next / previous masked secret in the preview
+  x                          redact secrets in the selection, or this session (rewrites files in place)
+  esc                        clear the text selection, then close the subagent view, then the whole scope (rows stay selected)
+  1-4                        switch tab
+  tab                        switch focus between list and preview
+  ? / F1                     this help
+  ctrl+r                     rescan: sessions, live marks, secrets, other tabs
+  q / ctrl+c                 quit
+
+Status marks (second list column)
+
+  ●                          live: a claude process is running
+  ◐                          treated as live: pid file from another host or container, not checkable
+  ○                          empty: no real user prompt, or only metadata records (stub)
+  ●                          continued: superseded by a later session (L to jump)
+
+esc/?/q close

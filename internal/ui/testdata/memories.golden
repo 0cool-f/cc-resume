@@ -1,0 +1,40 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+10 of 10 · 1.3 KiB   2 not in index   2 broken index rows
+╭─ Memories ───────────────────────────────────────────────────────────╮╭─ feedback_testing.md ────────────────────────╮
+│  PROJECT     NAME              TYPE      IDX MODIFIED    DESCRIPTION ││feedback-testing                              │
+│  …tent/table MEMORY.md         index      -  01/06 09:30 3 index rows││path      …tmp-demo/memory/feedback_testing.md│
+│  …tent/table alpha             project   yes 01/06 09:30 First table…││project   /tmp/other                          │
+│  …tent/table beta              project   yes 01/06 09:30 Second tabl…││type      feedback                            │
+│  …tent/table loose             project   NO  01/06 09:30 Not in the …││about     Integration tests must hit a real d…│
+│  …tent/table ghost.md          broken    BRK             index row p…││modified  01/06/2026 09:30 · 174 B            │
+│  /tmp/other  MEMORY.md         index      -  01/06 09:30 5 index rows││index     ✓ indexed (line 4)                  │
+│  /tmp/other  feedback-testing  feedback  yes 01/06 09:30 Integration…││from      user_role.md                        │
+│  /tmp/other  unindexed-note    reference NO  01/06 09:30 A note that…││links     ✓ user-role → user_role.md          │
+│  /tmp/other  user-role         user      yes 01/06 09:30 Senior engi…││          ✗ missing-note (missing)            │
+│  /tmp/other  gone.md           broken    BRK             index row p…││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│                                                                      ││  Do not mock the database.                   │
+│                                                                      ││                                              │
+│                                                                      ││  Related: [[user-role]]✓, [[missing-         │
+│                                                                      ││  note]]✗.                                    │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+│                                                                      ││                                              │
+╰──────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────╯
+↑↓/jk move · space select · a all · c copy path · d delete · / search · tab focus · 1-4 tabs · ? help · q quit

@@ -1,0 +1,6 @@
+bin/
+dist/
+# local assistant memory
+.agentty/
+# fuzz corpora are kept only when a run fails in CI
+internal/*/testdata/fuzz/

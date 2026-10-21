@@ -1,0 +1,40 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+6 of 6 · 38.0 KiB   ● continued in bbbbbbbb
+╭─ Sessions · sort: date ─────────────────────────────────────╮╭─ parent question 0 › Explore ─────────────────────────────────────────────╮
+│         DATE ▼      PROJECT      TITLE           MSGS   SIZE││Explore · Map the repo · agent aaa111 · 650 B                              │
+│    ⚠ 3  01/06 13:19 /tmp/long    long question 0  200    28K││⚠ 2 secrets in this agent (n/N)                                            │
+│  ● ⚠ 2  01/06 10:13 /work/demo   parent questio…   24   4.9K││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│         01/04 10:00 /tmp/other   File title wins    1   443B││⚠ Secrets in this agent: 2                                                 │
+│         01/03 10:00 /tmp/demo    Untitled sessi…    1   580B││n/N jump: 1 · listed only: 1                                               │
+│         01/02 10:00 /tmp/demo    Only AI title      2   540B││  aws-access-key-id  AKIA…E0  ×1  subagent agent-aaa111                    │
+│         01/01 10:05 /tmp/demo    Last custom        3   3.1K││  github-token  ghp_…OpFI  ×1  subagent agent-aaa111 (listed only)         │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││▌ You                                                                      │
+│                                                             ││  Look around the repository                                               │
+│                                                             ││                                                                           │
+│                                                             ││▌ Claude                                                                   │
+│                                                             ││  The access key is AKIA…E0 in the profile.                                │
+│                                                             ││                                                                           │
+│                                                             ││⚙ Bash — Set token                                                         │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+│                                                             ││                                                                           │
+╰─────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────────╯
+↑↓ scroll · g/Home top · G/End bottom · drag copy · esc back · A agent · t tools · tab list · ? help · q quit

@@ -1,0 +1,16 @@
+ 1 Sessions   2 Memories   3 Orphans   4 Stats 
+5 of 5 · 4.7 KiB   ○ empty session
+Filter sessions
+criteria combine: a session must satisfy every enabled one · ⏎ applies them to the list
+
+  [x] empty: no real user prompt (metadata-only stubs included)
+> [x] older than 5 days (last activity)                                                                                 
+  [ ] fewer than 3 messages
+  [ ] project: /tmp/demo
+  [ ] larger than 100 MiB
+  [ ] continued elsewhere: a later session continues it
+  [ ] has secrets (needs the secret scan)
+
+matches 1 sessions, 0.0 MiB
+
+space toggle · digits edit · ⏎ apply · esc cancel
