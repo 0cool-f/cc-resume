@@ -1,0 +1,96 @@
+name: release
+
+# A tag v* runs the full CI on the tagged commit, builds the static binaries
+# with scripts/release.sh (the same script as `make release`), attests their
+# provenance and publishes them as a GitHub release. A tag with a hyphen
+# (v1.2.0-rc.1) makes a pre-release. Run by hand (workflow_dispatch) it is a
+# dry run: it builds and keeps the files as a workflow artifact, and publishes
+# nothing.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write      # signing the provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0    # git describe needs the tags
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false      # a release is built from a clean module cache
+
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v=$GITHUB_REF_NAME; else v=$(git describe --tags --always)-dryrun; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "version $v"
+
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: sh scripts/release.sh
+
+      - name: Check the binaries
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          file dist/cc-resume_linux_* | tee /dev/stderr | grep -c 'statically linked' | grep -qx 2
+          test "$(./dist/cc-resume_linux_amd64 --version)" = "cc-resume $VERSION"
+
+      - name: Attest build provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/cc-resume_*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # creating the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          pre=
+          case "$TAG" in *-*) pre=--prerelease ;; esac
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "cc-resume $TAG" $pre
