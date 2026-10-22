@@ -1,6 +1,6 @@
 # UX flows
 
-This document specifies how cc-resume behaves: the mental model, the screen, every flow from trigger to exit, and the key map of each tab. `internal/ui/help.go` is the authoritative key list; this document must agree with it.
+This document specifies how cc-resume behaves: the mental model, the screen, every flow from trigger to exit, and the key map of each tab. `internal/ui/help.go` is the authoritative key list; this document must agree with it. The safety mechanisms behind the flows (liveness, ownership, containment, atomic writes, locking) are explained in [internals.md](internals.md).
 
 ## 1. Mental model
 
