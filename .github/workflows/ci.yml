@@ -95,6 +95,46 @@ jobs:
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: shellcheck
+        run: shellcheck install.sh scripts/*.sh
+
+  installer:
+    name: installer and packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build the release files
+        run: VERSION=v0.0.0-ci sh scripts/release.sh
+      - name: install.sh installs, updates and refuses a damaged download
+        run: |
+          (cd dist && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 1
+          dir=$(mktemp -d)
+          for _ in install update; do
+            CC_RESUME_BASE_URL=http://127.0.0.1:8000 CC_RESUME_INSTALL_DIR=$dir sh install.sh
+          done
+          test "$("$dir/cc-resume" --version)" = "cc-resume v0.0.0-ci"
+          mkdir bad && cp dist/* bad/ && printf x >> bad/cc-resume_linux_amd64
+          (cd bad && python3 -m http.server 8001 >/dev/null 2>&1 &)
+          sleep 1
+          if CC_RESUME_BASE_URL=http://127.0.0.1:8001 CC_RESUME_INSTALL_DIR=$dir sh install.sh; then
+            echo "a damaged binary was installed"; exit 1
+          fi
+          test "$(ls -A "$dir")" = cc-resume
+      - name: packages.sh writes a valid formula and manifest
+        run: |
+          OUT=$(mktemp -d)
+          export OUT
+          sh scripts/packages.sh v0.0.0 dist/SHA256SUMS
+          ruby -c "$OUT/Formula/cc-resume.rb"
+          python3 -m json.tool "$OUT/bucket/cc-resume.json" >/dev/null
+          if sh scripts/packages.sh v0.0.0-rc.1 dist/SHA256SUMS; then echo "a pre-release produced packages"; exit 1; fi
 
   golangci:
     name: golangci-lint (${{ matrix.goos }})

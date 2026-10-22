@@ -26,5 +26,6 @@ for t in $TARGETS; do
 	echo "build $out ($VERSION)"
 	GOOS=$os GOARCH=$arch go build -trimpath -ldflags "$ldflags" -o "$out" .
 done
-(cd dist && sha256sum cc-resume_* > SHA256SUMS)
+cp install.sh dist/install.sh
+(cd dist && sha256sum cc-resume_* install.sh > SHA256SUMS)
 cat dist/SHA256SUMS

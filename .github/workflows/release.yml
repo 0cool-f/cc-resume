@@ -64,7 +64,9 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/cc-resume_*
+          subject-path: |
+            dist/cc-resume_*
+            dist/install.sh
 
       - uses: actions/upload-artifact@v7
         with:
@@ -94,3 +96,78 @@ jobs:
           pre=
           case "$TAG" in *-*) pre=--prerelease ;; esac
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "cc-resume $TAG" $pre
+
+  # A stable release updates the Homebrew formula (Formula/) and the Scoop
+  # manifest (bucket/) on main: this repository is both the tap and the bucket.
+  packages:
+    needs: publish
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # pushing the updated files to main
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Write and commit the formula and the manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          sh scripts/packages.sh "$TAG" dist/SHA256SUMS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/cc-resume.rb bucket/cc-resume.json
+          git commit -m "cc-resume $TAG: Homebrew formula and Scoop manifest"
+          git push origin HEAD:main
+
+  # Installs the published release the way users do, on each OS.
+  verify-install:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            how: script
+          - os: macos-latest
+            how: homebrew
+          - os: windows-latest
+            how: scoop
+    name: install (${{ matrix.how }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO_URL: https://github.com/${{ github.repository }}
+    steps:
+      - name: install.sh
+        if: matrix.how == 'script'
+        run: |
+          curl -fsSL "$REPO_URL/releases/download/$TAG/install.sh" | CC_RESUME_VERSION="$TAG" sh
+          test "$(~/.local/bin/cc-resume --version)" = "cc-resume $TAG"
+      - name: Homebrew
+        if: matrix.how == 'homebrew'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+        run: |
+          brew tap 0cool-f/cc-resume "$REPO_URL"
+          brew install 0cool-f/cc-resume/cc-resume
+          brew test 0cool-f/cc-resume/cc-resume
+          test "$(cc-resume --version)" = "cc-resume $TAG"
+      - name: Scoop
+        if: matrix.how == 'scoop'
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://get.scoop.sh -OutFile install-scoop.ps1
+          .\install-scoop.ps1 -RunAsAdmin
+          $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
+          scoop bucket add cc-resume $env:REPO_URL
+          scoop install cc-resume/cc-resume
+          $got = cc-resume --version
+          if ($got -ne "cc-resume $env:TAG") { throw "installed version: $got" }
