@@ -131,6 +131,38 @@ Each value is replaced by `[REDACTED:<rule>]` in the transcript, subagent transc
 
 ## Installing
 
+Every release ships static binaries for Linux (amd64, arm64), macOS (Intel, Apple Silicon) and Windows (amd64); the package managers below install them and update with the usual commands. Each method checks the download against the release's checksums.
+
+**Linux**, into `~/.local/bin` (no root; run it again to update):
+
+```sh
+curl -fsSL https://github.com/0cool-f/cc-resume/releases/latest/download/install.sh | sh
+```
+
+The script needs `curl` or `wget` and `sha256sum`, works with any POSIX `sh` (dash, bash, busybox) and refuses a download whose checksum does not match. `CC_RESUME_VERSION=v0.1.0` installs a given release, `CC_RESUME_INSTALL_DIR=...` another directory. It tells you when the directory is not in `PATH`. To read it first: `curl -fsSLO https://github.com/0cool-f/cc-resume/releases/latest/download/install.sh && less install.sh && sh install.sh`.
+
+**macOS and Linux with Homebrew** (this repository is its own tap):
+
+```sh
+brew tap 0cool-f/cc-resume https://github.com/0cool-f/cc-resume
+brew install 0cool-f/cc-resume/cc-resume
+```
+
+Update with `brew upgrade cc-resume`.
+
+**Windows with Scoop** (this repository is its own bucket):
+
+```powershell
+scoop bucket add cc-resume https://github.com/0cool-f/cc-resume
+scoop install cc-resume/cc-resume
+```
+
+Update with `scoop update cc-resume`.
+
+The formula and the manifest are written by `scripts/packages.sh` and committed by the release workflow for every stable release; after publishing, the workflow installs the release once with each of the three methods.
+
+### Building from source
+
 You need Podman and `make`; no Go toolchain on the host. The Makefile compiles inside the official Go container (`docker.io/library/golang`), with module and build caches in named Podman volumes.
 
 ```
@@ -140,9 +172,9 @@ make install   # also copies it to ~/.local/bin/cc-resume
 
 Other targets: `make test` (optionally `PKG=./internal/ui` and `TESTARGS=...`), `make race` (tests under the race detector, `CGO_ENABLED=1`), `make vet`, `make crossvet` (vets every release target and compiles the tests of the macOS and Windows ones), `make release`, `make fmt`, `make tidy`, `make clean`.
 
-`make release` cross-compiles static binaries (`CGO_ENABLED=0`, `-trimpath -s -w`) into `dist/`: `cc-resume_linux_amd64`, `_linux_arm64`, `_darwin_amd64`, `_darwin_arm64`, `_windows_amd64.exe` and `SHA256SUMS`. File names carry no version, so download links stay stable; the version comes from `git describe --tags --always --dirty` (`dev` without git history; override with `VERSION=...`), is embedded in the binary and printed by `cc-resume --version`.
+`make release` cross-compiles static binaries (`CGO_ENABLED=0`, `-trimpath -s -w`) into `dist/`: `cc-resume_linux_amd64`, `_linux_arm64`, `_darwin_amd64`, `_darwin_arm64`, `_windows_amd64.exe`, `install.sh` and `SHA256SUMS`. File names carry no version, so download links stay stable; the version comes from `git describe --tags --always --dirty` (`dev` without git history; override with `VERSION=...`), is embedded in the binary and printed by `cc-resume --version`.
 
-### Installing a release binary
+### Installing a release binary by hand
 
 The commands below download the binary for your system from the [latest GitHub release](https://github.com/0cool-f/cc-resume/releases/latest) into a per-user directory, verify it against `SHA256SUMS` and make it executable. Run them again to update. The binaries are static (no libc or other runtime needed) and built reproducibly by `scripts/release.sh`: the same commit and Go version give the same bytes, so `make release VERSION=<tag>` reproduces a published file. Each release also carries a signed build-provenance attestation; with the GitHub CLI, `gh attestation verify <file> --repo 0cool-f/cc-resume` checks that a file was built by this repository's release workflow from the tagged commit.
 
