@@ -1,10 +1,12 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 6 of 6 · 38.0 KiB
+
 Keys · Sessions
 
   ↑↓/jk, pgup/pgdn, ctrl+u/d move (scroll when the preview has focus)
   g / Home, G / End          first / last row (preview focused: beginning, loading every exchange / end)
   click DATE/PROJECT/SIZE    sort by the underlined header; click again to reverse
+  click a help key           press that key (single-key hints only)
   space / a / u              select / select all shown / clear the selection
   ⏎                          resume in this terminal and quit
   o                          resume in a new tmux window (needs $TMUX; not on Windows)
@@ -20,6 +22,8 @@ Keys · Sessions
   p                          scope: only the launch directory's project
   r                          Filter dialog: narrow the list by criteria (⏎ applies)
   t                          toggle tool details in the preview (title shows tools on)
+  ] / [                      next / previous user prompt in the preview (at the top, [ loads older exchanges)
+  ctrl+n / ctrl+p            next / previous match of the full-text search in the preview (opens at the first match)
   S                          scope: only sessions with secrets
   n / N                      next / previous masked secret in the preview
   x                          redact secrets in the selection, or this session (atomic: temp file, then rename)
@@ -32,9 +36,5 @@ Keys · Sessions
 
 Status marks (second list column)
 
-  ●                          live: a claude process is running
-  ◐                          treated as live: pid file from another host or container, not checkable
-  ○                          empty: no real user prompt, or only metadata records (stub)
-  ●                          continued: superseded by a later session (L to jump)
-
-esc/?/F1/q close
+                                                                                                                                        ▼ 4 
+↑↓ pgup/pgdn g/G scroll · esc/?/F1/q close

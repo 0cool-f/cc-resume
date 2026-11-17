@@ -216,9 +216,11 @@ type Model struct {
 	// hdr is the pinned header drawn above the viewport, separator included;
 	// pos locates the prompts of the content shown and keep is the position the
 	// next render of the same content restores.
-	hdr  []string
-	pos  promptPos
-	keep *anchor
+	hdr        []string
+	pos        promptPos
+	hit        hitState
+	promptJump *pendingPrompt
+	keep       *anchor
 
 	token       int
 	exchanges   int
@@ -263,6 +265,9 @@ type Model struct {
 	// the result of an older request is dropped.
 	planning bool
 	planGen  int
+	// planDone and planTotal are the sessions planned so far and in the batch
+	// (zero until the first report).
+	planDone, planTotal int
 	// searchStop cancels the full-text search that is running, if any; a new
 	// search replaces it.
 	searchStop context.CancelFunc
@@ -474,7 +479,7 @@ func (m *Model) requestPreview(debounce bool) tea.Cmd {
 	if res, ok := m.rendered.get(key); ok {
 		m.loading = false
 		m.apply(s, res)
-		return nil
+		return m.hitReload()
 	}
 	m.loading = true
 	m.sec.marks = nil
@@ -522,8 +527,9 @@ func (m *Model) apply(s *store.Session, res transcript.Result) {
 	}
 	more := m.loadingMore
 	if !more {
-		m.sec.pending = nil
+		m.sec.pending, m.hit.pending, m.promptJump, m.hit.first = nil, nil, nil, false
 	}
+	m.hit.want = 0
 	m.sec.masked, m.sec.findExch, m.sec.exchTotal = res.Masked, res.FindExch, res.Total
 	m.layoutPreview()
 	if !s.Stub || m.sub != nil {
@@ -531,8 +537,14 @@ func (m *Model) apply(s *store.Session, res transcript.Result) {
 	}
 	base := strings.Count(block, "\n")
 	m.sec.marks, m.sec.markBase, m.sec.mark, m.sec.markAt = res.Marks, base, -1, -1
-	m.setContent(block + body)
 	key := m.itemKey(s)
+	m.hit.query, m.hit.mark, m.hit.markAt = m.activeHitQuery(s.Key()), -1, -1
+	body, m.hit.lines = highlightHits(body, m.hit.query, res.Marks)
+	m.hit.exch = nil
+	if m.hit.query != "" {
+		m.hit.exch = m.hitExchangesOf(key, m.hit.query)
+	}
+	m.setContent(block + body)
 	m.pos = promptPos{key: key, base: base, prompts: res.Prompts}
 	switch {
 	case m.loadingMore:
@@ -543,6 +555,7 @@ func (m *Model) apply(s *store.Session, res transcript.Result) {
 			y += base + res.Prompts[m.keep.prompt]
 		}
 		m.vp.SetYOffset(y)
+	case m.landOnFirstHit(key, res):
 	case len(res.Prompts) > 0:
 		m.vp.SetYOffset(base + res.Prompts[len(res.Prompts)-1])
 	default:
@@ -558,6 +571,8 @@ func (m *Model) apply(s *store.Session, res transcript.Result) {
 		m.restoreY = nil
 	}
 	m.finishPendingJump()
+	m.finishHitJump(res)
+	m.finishPromptJump(res)
 }
 
 // updateMsg handles one message.
@@ -589,7 +604,10 @@ func (m Model) updateMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.loading = false
 			m.apply(cur, msg.res)
 		}
-		return m, nil
+		return m, m.hitReload()
+
+	case planMsg:
+		return m.planStep(msg)
 
 	case deletePlannedMsg:
 		return m.afterDeletePlanned(msg)
@@ -805,6 +823,14 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			dir = -1
 		}
 		return m.jumpFinding(dir)
+	case "]":
+		return m.jumpPrompt(1)
+	case "[":
+		return m.jumpPrompt(-1)
+	case "ctrl+n":
+		return m.jumpHit(1)
+	case "ctrl+p":
+		return m.jumpHit(-1)
 	case "/":
 		return m.openSearch()
 	case "s":
@@ -1110,12 +1136,8 @@ func (m Model) startDelete() (tea.Model, tea.Cmd) {
 	// loop; the dialog opens when the plans arrive, unless esc or another
 	// delete request superseded them (planGen).
 	m.planGen++
-	m.planning = true
-	gen, dir, all := m.planGen, m.cfg.ClaudeDir, slices.Clone(m.all)
-	return m, func() tea.Msg {
-		res, err := store.PlanDeleteBatch(dir, picked, all)
-		return deletePlannedMsg{gen: gen, res: res, err: err, shown: shown}
-	}
+	m.planning, m.planDone, m.planTotal = true, 0, 0
+	return m, m.startPlan(picked, shown)
 }
 
 // deletePlannedMsg carries the plans of a delete batch; shown holds the keys

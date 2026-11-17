@@ -109,6 +109,7 @@ Sessions are named by full id or a unique prefix of at least 8 characters. An id
 | `Space`, `a`, `u` | Select the row, select everything shown, clear the selection |
 | `d`, `x`, `e`, `R` | Delete, redact secrets, export, rename (the selection, or the row under the cursor) |
 | `S`, `n` / `N` | Only sessions with secrets; next / previous masked secret in the preview |
+| `]` / `[`, `Ctrl+N` / `Ctrl+P` | Next / previous user prompt; next / previous full-text search match (opened at the first one, matches marked) |
 | `A`, `L` | Open a subagent transcript; jump to a linked session |
 | `t`, `c` | Toggle tool details; copy the resume command |
 | `Esc` | Clear the text selection, close the subagent view, then the scope |
@@ -118,7 +119,7 @@ Sessions are named by full id or a unique prefix of at least 8 characters. An id
 | `1`-`4`, `Tab` | Switch tab; switch the focus between list and preview |
 | `Ctrl+R` | Rescan sessions, live marks, sizes and secrets |
 | `q`, `Ctrl+C` | Quit (while a write runs, a second `Ctrl+C` within 2 s aborts it after the current file) |
-| Mouse | Click a row or a column header to sort, wheel to scroll, drag in the preview to select and copy text |
+| Mouse | Click a row or a column header to sort, wheel to scroll, drag in the preview to select and copy text; click a single-key hint in the last row to press that key |
 
 Memories and Orphans use the same keys for moving, searching (`/`), selecting and deleting (`d`); `c` copies the path. On Stats, `p` opens a project in Sessions and `s` changes the sort.
 

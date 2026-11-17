@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -255,6 +256,13 @@ type BatchResult struct {
 // the first planning error fails the whole batch, as a single PlanDelete
 // would.
 func PlanDeleteBatch(claudeDir string, picked, all []Session) (BatchResult, error) {
+	return PlanDeleteBatchProgress(claudeDir, picked, all, nil)
+}
+
+// PlanDeleteBatchProgress is PlanDeleteBatch reporting the sessions planned so
+// far: progress(done, total) runs on the planning goroutines after each
+// session, so it must be safe for concurrent calls. A nil progress is ignored.
+func PlanDeleteBatchProgress(claudeDir string, picked, all []Session, progress func(done, total int)) (BatchResult, error) {
 	live, err := LiveCheck(claudeDir)
 	if err != nil {
 		return BatchResult{}, err
@@ -276,12 +284,16 @@ func PlanDeleteBatch(claudeDir string, picked, all []Session) (BatchResult, erro
 	ix := newIDIndex(claudeDir, all)
 	entries := make([]BatchEntry, len(todo))
 	errs := make([]error, len(todo))
+	var planned atomic.Int64
 	forEach(len(todo), func(i int) {
 		s := todo[i]
 		p, err := planDelete(claudeDir, s, live, ix)
 		e := BatchEntry{Plan: p, Future: FutureTimestamps(claudeDir, s)}
 		e.Age, e.Recent = RecentAge(claudeDir, s)
 		entries[i], errs[i] = e, err
+		if progress != nil {
+			progress(int(planned.Add(1)), len(todo))
+		}
 	})
 	if err := firstErr(errs); err != nil {
 		return BatchResult{}, err

@@ -177,7 +177,14 @@ func (m Model) jobSegs(p palette) []barSeg {
 		labels = append(labels, "searching…")
 	}
 	if m.planning {
-		labels = append(labels, "planning delete…")
+		if m.planTotal > 0 {
+			labels = append(labels, fmt.Sprintf("planning %d/%d", m.planDone, m.planTotal))
+			if !haveBar {
+				frac, haveBar = float64(m.planDone)/float64(m.planTotal), true
+			}
+		} else {
+			labels = append(labels, "planning delete…")
+		}
 	}
 	if m.mem.loading {
 		labels = append(labels, "loading memories")

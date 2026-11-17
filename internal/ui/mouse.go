@@ -39,6 +39,9 @@ func (m Model) mouseClick(ev tea.Mouse) (tea.Model, tea.Cmd) {
 	if m.mode != modeNormal {
 		return m.dialogClick(ev)
 	}
+	if ev.Y == m.height-1 {
+		return m.helpClick(ev.X)
+	}
 	m.message = ""
 	m.sel.clear()
 	if ev.Y == tabBarRow {

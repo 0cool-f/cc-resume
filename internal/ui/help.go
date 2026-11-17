@@ -64,6 +64,7 @@ func (m Model) helpSections() (string, []helpEntry) {
 		{"↑↓/jk, pgup/pgdn, ctrl+u/d", "move (scroll when the preview has focus)"},
 		{"g / Home, G / End", "first / last row (preview focused: beginning, loading every exchange / end)"},
 		{"click DATE/PROJECT/SIZE", "sort by the underlined header; click again to reverse"},
+		{"click a help key", "press that key (single-key hints only)"},
 		{"space / a / u", "select / select all shown / clear the selection"},
 		{"⏎", "resume in this terminal and quit"},
 		{"o", "resume in a new tmux window (needs $TMUX; not on Windows)"},
@@ -79,6 +80,8 @@ func (m Model) helpSections() (string, []helpEntry) {
 		{"p", "scope: only the launch directory's project"},
 		{"r", "Filter dialog: narrow the list by criteria (⏎ applies)"},
 		{"t", "toggle tool details in the preview (title shows tools on)"},
+		{"] / [", "next / previous user prompt in the preview (at the top, [ loads older exchanges)"},
+		{"ctrl+n / ctrl+p", "next / previous match of the full-text search in the preview (opens at the first match)"},
 	}
 	if m.secretsEnabled() {
 		entries = append(entries,
@@ -254,7 +257,12 @@ func (m Model) tabHelp() string {
 		return "↑↓/jk scroll · p/⏎ pick a project (or click) · s sort · 1-4 tabs · ? help · q quit"
 	}
 	if m.sub != nil {
-		return "↑↓ scroll · esc back to the session · A other agent · " + m.findingKeys() + "t tools · tab pane · ? help · q quit"
+		parts := []string{"↑↓ scroll", "[/] prompt", "esc back to the session", "A other agent"}
+		if m.secretsEnabled() {
+			parts = append(parts, "n/N finding")
+		}
+		return fitHelp(append(parts, "t tools", "tab pane", "? help", "q quit"), m.helpWidth(),
+			"tab pane", "t tools", "A other agent", "[/] prompt")
 	}
 	parts := []string{"⏎ resume", "o tmux", "c copy cmd", "space select", "d delete", "/ search", "r filter", "e export", "R rename"}
 	if m.secretsEnabled() {
@@ -273,15 +281,6 @@ func (m Model) tabHelp() string {
 	// Keys are dropped in this order until the line fits the screen; "? help"
 	// and "q quit" always stay, because they lead to everything else.
 	return fitHelp(parts, m.helpWidth(), "R rename", "e export", "c copy cmd", "o tmux", "r filter", "S secrets", "/ search", "space select")
-}
-
-// findingKeys is the "n/N finding · " help fragment, empty when the secret
-// scan is disabled.
-func (m Model) findingKeys() string {
-	if !m.secretsEnabled() {
-		return ""
-	}
-	return "n/N finding · "
 }
 
 // fitHelp joins parts with " · ", dropping the parts named in drop, in order,
@@ -308,12 +307,20 @@ func (m Model) helpWidth() int {
 // previewHelp is the help line while the preview has the focus; the list keys
 // still work there.
 func (m Model) previewHelp() string {
-	const tail = " · tab list · ? help · q quit"
 	switch {
 	case m.tab != tabSessions:
-		return "↑↓/jk scroll · g/Home top · G/End bottom · drag copy · c path · space select · d delete" + tail
+		return "↑↓/jk scroll · g/Home top · G/End bottom · drag copy · c path · space select · d delete · tab list · ? help · q quit"
 	case m.sub != nil:
-		return "↑↓ scroll · g/Home top · G/End bottom · drag copy · esc back · A agent · t tools" + tail
+		return fitHelp([]string{"↑↓ scroll", "[/] prompt", "g/Home top", "G/End bottom", "drag copy", "esc back", "A agent", "t tools", "tab list", "? help", "q quit"},
+			m.helpWidth(), "drag copy", "g/Home top", "G/End bottom")
 	}
-	return "↑↓ scroll · g/Home top · G/End bottom · drag copy · c cmd · " + m.findingKeys() + "t tools" + tail
+	parts := []string{"↑↓ scroll", "[/] prompt", "g/Home top", "G/End bottom", "drag copy", "c cmd"}
+	if m.secretsEnabled() {
+		parts = append(parts, "n/N finding")
+	}
+	if m.hit.query != "" {
+		parts = append(parts, "^n/^p match")
+	}
+	return fitHelp(append(parts, "t tools", "tab list", "? help", "q quit"), m.helpWidth(),
+		"drag copy", "g/Home top", "G/End bottom", "c cmd", "t tools", "[/] prompt")
 }
