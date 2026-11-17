@@ -104,7 +104,9 @@ func (m Model) secretsResult(msg secretsMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	m.sec.done, m.sec.total = msg.ev.Done, msg.ev.Total
+	// Events from concurrent workers may arrive out of order; the counter
+	// only moves forward within one scan.
+	m.sec.done, m.sec.total = max(m.sec.done, msg.ev.Done), msg.ev.Total
 	next := waitSecrets(m.sec.ch)
 	s := m.sessionByKey(msg.ev.Key)
 	if s == nil {

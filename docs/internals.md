@@ -20,13 +20,13 @@ Titles come from `custom-title` records, then `custom-title.json`, then the AI t
 
 - Transcripts are opened through `safeio.OpenRegular`: Lstat must show a regular file, the open refuses symlinks (`O_NOFOLLOW` where the OS has it) and the opened file must be the one Lstat saw. A FIFO, a device or a symlink named `*.jsonl` is never read, so nothing can block or redirect a read.
 - Other files are read whole only through `safeio.ReadRegularLimited`: 1 MiB for small JSON files (pid files, subagent metadata, team configs, title files), 4 MiB for memory files.
-- Lines longer than 32 MiB are skipped and counted; the preview, search, export and scan say how many.
+- Lines longer than 32 MiB are skipped and counted; the preview, search, export and scan say how many. A file that cannot be read, or a text file over 128 MiB, counts as unscanned. A transcript with such a line is treated as having unknown tasks/teams references, so their data is kept.
 - Directory listings use `os.ReadDir`, never glob patterns, because the Claude directory's own name may contain `[`, `*` or `?`.
 - Text taken from transcripts, memory files or directory names is stripped of terminal control characters (C0, DEL, C1, bidi overrides) before it is stored or shown, then masked for secrets. Stripping comes first: a control character inside a key would hide it from the detector. The final screen is filtered again, keeping only colour sequences.
 
 ## Index cache
 
-Parsed metadata is cached per transcript (path, size, mtime) in the per-user cache directory (`~/.cache/cc-resume`, `~/Library/Caches/cc-resume`, `%LocalAppData%\cc-resume`). The directory is `0700`, every file `0600`, every write goes through a temporary file and a rename. The cache records a version and the detector rule set, so a format or rule change rebuilds it. It holds only cleaned, masked text.
+Parsed metadata is cached per transcript (path, size, mtime) in the per-user cache directory (`~/.cache/cc-resume`, `~/Library/Caches/cc-resume`, `%LocalAppData%\cc-resume`). The directory is `0700`, every file `0600`, every write goes through a temporary file and a rename. The cache records a version and the detector rule set, so a format or rule change rebuilds it. It holds only cleaned, masked text. Temporaries of a crashed write older than ten minutes are removed on the next write of that file, and a redaction keeps a concurrently running scan from writing back the entries it dropped.
 
 ## Liveness
 

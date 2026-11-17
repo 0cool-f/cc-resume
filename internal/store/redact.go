@@ -463,11 +463,17 @@ func forgetSecretEntries(cacheFile string, paths []string) {
 	if cacheFile == "" {
 		return
 	}
+	markForgotten(cacheFile, paths)
 	entries := loadSecretCache(cacheFile)
 	for _, p := range paths {
 		delete(entries, p)
 	}
-	saveSecretCache(cacheFile, entries)
+	// The key is looked up before the lock: it can wait for a running scan,
+	// which needs the lock to save.
+	keyID := installedKeyID(cacheFile)
+	forgets.mu.Lock()
+	saveSecretCacheAs(cacheFile, entries, keyID)
+	forgets.mu.Unlock()
 }
 
 // forgetIndexEntries drops the index cache entries of paths.
@@ -475,6 +481,7 @@ func forgetIndexEntries(cacheFile string, paths []string) {
 	if cacheFile == "" {
 		return
 	}
+	markForgotten(cacheFile, paths)
 	entries := loadCache(cacheFile)
 	if entries == nil {
 		return
@@ -482,7 +489,9 @@ func forgetIndexEntries(cacheFile string, paths []string) {
 	for _, p := range paths {
 		delete(entries, p)
 	}
+	forgets.mu.Lock()
 	saveCache(cacheFile, entries)
+	forgets.mu.Unlock()
 }
 
 // RedactRules lists the rule names in detector order.

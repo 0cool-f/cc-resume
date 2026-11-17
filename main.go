@@ -274,13 +274,19 @@ func deleteCLI(ctx context.Context, claudeDir string, sessions []store.Session, 
 		fmt.Fprintln(stdout, "dry run: nothing removed")
 		return nil
 	}
+	var freed int64
+	failed := 0
 	for i, p := range plans {
 		if ctx.Err() != nil {
+			fmt.Fprintf(stdout, "freed %s in total\n", ui.HumanSize(freed))
 			return fmt.Errorf("interrupted: %d of %d sessions not processed", len(plans)-i, len(plans))
 		}
 		res, err := store.DeleteChecked(claudeDir, p)
+		freed += res.Freed
 		if err != nil {
-			return err
+			fmt.Fprintf(stdout, "failed %s, freed %s: %s\n", textsafe.OneLine(p.Session.ID), ui.HumanSize(res.Freed), textsafe.OneLine(store.ShortErr(err)))
+			failed++
+			continue
 		}
 		if res.Gone {
 			fmt.Fprintf(stdout, "%s was already gone\n", textsafe.OneLine(p.Session.ID))
@@ -290,6 +296,12 @@ func deleteCLI(ctx context.Context, claudeDir string, sessions []store.Session, 
 		if res.SharedKept {
 			fmt.Fprintln(stdout, "  shared data kept: another session uses it")
 		}
+	}
+	if len(plans) > 1 || failed > 0 {
+		fmt.Fprintf(stdout, "freed %s in total\n", ui.HumanSize(freed))
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d sessions could not be deleted completely", failed, len(plans))
 	}
 	return nil
 }

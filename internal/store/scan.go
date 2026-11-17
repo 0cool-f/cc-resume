@@ -73,6 +73,9 @@ type parsed struct {
 	// TeamRefs are the 8-character prefixes of the tasks and teams entries the
 	// transcript references (see teamRefsIn).
 	TeamRefs []string
+	// TeamRefsPartial is set when lines over MaxLine were not searched for
+	// references; such a transcript is never memoized as having known ones.
+	TeamRefsPartial bool
 }
 
 func parseFile(path string) (parsed, error) {
@@ -80,7 +83,7 @@ func parseFile(path string) (parsed, error) {
 	var meta []string
 	conversation := false
 	refs := map[string]bool{}
-	err := ReadLines(path, func(line []byte) bool {
+	skipped, err := ReadLinesCounted(path, func(line []byte) bool {
 		teamRefsIn(line, func(prefix string) { refs[prefix] = true })
 		var rec Record
 		if json.Unmarshal(line, &rec) != nil {
@@ -163,6 +166,7 @@ func parseFile(path string) (parsed, error) {
 		p.Stub, p.MetaTypes = true, meta
 	}
 	p.TeamRefs = sortedRefs(refs)
+	p.TeamRefsPartial = skipped > 0
 	p.GitBranch, p.Version, p.PR = cleanLine(p.GitBranch), cleanLine(p.Version), cleanLine(p.PR)
 	p.FirstPrompt, p.LastPrompt = cleanText(p.FirstPrompt), cleanText(p.LastPrompt)
 	p.CustomTitle, p.AITitle = cleanText(p.CustomTitle), cleanText(p.AITitle)
@@ -248,6 +252,7 @@ func ScanDetailed(opt Options) (ScanResult, error) {
 	}
 	files, unreadable, _ := transcriptsInCounted(dirs)
 	unreadable += unreachable
+	since := forgetMark()
 	cache := loadCache(opt.CacheFile)
 	live := LiveState(opt.ClaudeDir)
 
@@ -272,7 +277,9 @@ func ScanDetailed(opt Options) (ScanResult, error) {
 					}
 					entry = cacheEntry{Size: st.Size(), ModTime: st.ModTime(), Parsed: p}
 				}
-				rememberTeamRefs(j.path, st, entry.Parsed.TeamRefs)
+				if !entry.Parsed.TeamRefsPartial {
+					rememberTeamRefs(j.path, st, entry.Parsed.TeamRefs)
+				}
 				s := build(opt.ClaudeDir, j.path, st, entry.Parsed)
 				live.ApplyLive(&s)
 				mu.Lock()
@@ -287,7 +294,7 @@ func ScanDetailed(opt Options) (ScanResult, error) {
 	}
 	close(jobs)
 	wg.Wait()
-	saveCache(opt.CacheFile, newEntries)
+	saveScanCache(opt.CacheFile, since, newEntries)
 	sort.Slice(out, func(i, j int) bool { return sessionBefore(out[i], out[j]) })
 	Resize(opt.ClaudeDir, out)
 	MarkContinued(out)
@@ -405,7 +412,9 @@ func Refresh(claudeDir string, s Session, all []Session) (Session, error) {
 	if err != nil {
 		return s, err
 	}
-	rememberTeamRefs(s.JSONLPath, st, p.TeamRefs)
+	if !p.TeamRefsPartial {
+		rememberTeamRefs(s.JSONLPath, st, p.TeamRefs)
+	}
 	n := build(claudeDir, s.JSONLPath, st, p)
 	n.Bytes = ownedBytes(claudeDir, n, newIDIndex(claudeDir, all).ownership(n))
 	n.Live, n.LiveFile, n.Secrets, n.Continued = s.Live, s.LiveFile, s.Secrets, s.Continued

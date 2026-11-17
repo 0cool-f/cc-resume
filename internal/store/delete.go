@@ -397,7 +397,9 @@ func DeleteChecked(claudeDir string, p Plan) (DeleteResult, error) {
 	if live.IDs[id] {
 		return res, fmt.Errorf("session %s is live", id)
 	}
-	if !p.Newest.IsZero() && newestTime(recencyRoots(claudeDir, p.Session)).After(p.Newest) {
+	// A zero Newest means no dated file existed when planning, so any dated
+	// file now has appeared since.
+	if newestTime(recencyRoots(claudeDir, p.Session)).After(p.Newest) {
 		return res, fmt.Errorf("session %s %w", idPrefix(id), ErrChangedSincePlan)
 	}
 	projDir := filepath.Dir(p.Session.JSONLPath)

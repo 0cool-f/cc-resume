@@ -123,11 +123,27 @@ func strictlyInside(root, path string, fold bool) (string, bool) {
 	return "", false
 }
 
-// clearReadOnly makes every file and directory under path writable; Windows
-// refuses to delete read-only files. The changes go through an os.Root opened
-// on path, so a directory replaced by a link during the walk cannot send a
-// chmod outside the tree.
+// clearReadOnly makes a regular file, or every file and directory under a
+// directory, writable; Windows refuses to delete read-only files. The changes
+// go through an os.Root opened on the directory (the parent for a file), so a
+// link never sends a chmod outside the tree.
 func clearReadOnly(path string) {
+	st, err := os.Lstat(path)
+	if err != nil {
+		return
+	}
+	if st.Mode().IsRegular() {
+		root, err := os.OpenRoot(filepath.Dir(path))
+		if err != nil {
+			return
+		}
+		defer func() { _ = root.Close() }()
+		_ = root.Chmod(filepath.Base(path), 0o666)
+		return
+	}
+	if !st.IsDir() {
+		return
+	}
 	root, err := os.OpenRoot(path)
 	if err != nil {
 		return

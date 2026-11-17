@@ -541,22 +541,25 @@ func ApplyMemoryPlanResult(ctx context.Context, claudeDir string, plan MemoryPla
 			r.Failed += len(pp.Names)
 			continue
 		}
-		rows := 0
-		if pp.IndexPath != "" && len(pp.Removed) > 0 {
-			n, err := rewriteIndex(pp)
-			if err != nil {
+		var rows indexRows
+		if pp.IndexPath != "" {
+			var err error
+			if rows, err = rewriteIndex(pp); err != nil {
 				r.Errs = append(r.Errs, ShortErr(err))
 				r.Failed += len(pp.Names)
 				continue
 			}
-			rows = n
 		}
 		for _, name := range pp.Names {
 			t, ok := targetNamed(pp.Files, name)
 			if !ok {
-				if rows > 0 {
+				switch {
+				case rows.removed[name]:
 					r.Removed++
-				} else {
+				case rows.kept[name]:
+					r.Errs = append(r.Errs, fmt.Sprintf("index row of %s shares a line with other files; kept", name))
+					r.Failed++
+				default:
 					r.Gone++
 				}
 				continue
@@ -617,66 +620,86 @@ func targetNamed(ts []Target, name string) (Target, bool) {
 // index; tests use it to change the file at that point.
 var beforeIndexRename func()
 
-// rewriteIndex drops the plan's rows from the index as it is now and returns how
-// many rows it removed; none left to remove is not an error.
-func rewriteIndex(pp MemoryProjectPlan) (int, error) {
+// indexRows names the planned files whose index row rewriteIndex removed and
+// those whose row it left because the line names other files too.
+type indexRows struct{ removed, kept map[string]bool }
+
+// planned returns the planned names referenced by lines.
+func planned(lines []IndexLine, names map[string]bool) map[string]bool {
+	m := map[string]bool{}
+	for _, l := range lines {
+		for _, ref := range lineRefs(l.Text) {
+			if names[ref] {
+				m[ref] = true
+			}
+		}
+	}
+	return m
+}
+
+// rewriteIndex drops the plan's rows from the index as it is now and reports
+// which names lost their row and which kept it; none left to remove is not an
+// error.
+func rewriteIndex(pp MemoryProjectPlan) (indexRows, error) {
 	st, err := os.Lstat(pp.IndexPath)
 	if errors.Is(err, fs.ErrNotExist) {
-		return 0, nil
+		return indexRows{}, nil
 	}
 	if err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
 	if !st.Mode().IsRegular() {
-		return 0, fmt.Errorf("%s in %s is not a regular file (symlink); the index was left unchanged", IndexFile, pp.Project)
+		return indexRows{}, fmt.Errorf("%s in %s is not a regular file (symlink); the index was left unchanged", IndexFile, pp.Project)
 	}
 	f, err := safeio.OpenRegular(pp.IndexPath)
 	if err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
 	b, err := safeio.ReadAllLimited(f, maxMemoryFile)
 	opened, serr := f.Stat()
 	f.Close()
 	if err = errors.Join(err, serr); err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
 	if !os.SameFile(st, opened) {
-		return 0, fmt.Errorf("%s in %s changed while it was being rewritten; left unchanged", IndexFile, pp.Project)
+		return indexRows{}, fmt.Errorf("%s in %s changed while it was being rewritten; left unchanged", IndexFile, pp.Project)
 	}
-	out, removed, _ := removeRefs(b, nameSet(pp.Names))
+	names := nameSet(pp.Names)
+	out, removed, kept := removeRefs(b, names)
+	rows := indexRows{removed: planned(removed, names), kept: planned(kept, names)}
 	if len(removed) == 0 {
-		return 0, nil
+		return rows, nil
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(pp.IndexPath), ".MEMORY.md-*")
 	if err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(out); err != nil {
 		tmp.Close()
-		return 0, err
+		return indexRows{}, err
 	}
 	if err := tmp.Chmod(st.Mode().Perm()); err != nil && runtime.GOOS != "windows" { // permission bits are advisory on Windows
 		tmp.Close()
-		return 0, err
+		return indexRows{}, err
 	}
 	if err := tmp.Sync(); err != nil {
 		tmp.Close()
-		return 0, err
+		return indexRows{}, err
 	}
 	if err := tmp.Close(); err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
 	if beforeIndexRename != nil {
 		beforeIndexRename()
 	}
 	if now, err := os.Lstat(pp.IndexPath); err != nil || !now.Mode().IsRegular() || !os.SameFile(now, st) || now.Size() != st.Size() || !now.ModTime().Equal(st.ModTime()) {
-		return 0, fmt.Errorf("%s in %s changed while it was being rewritten; left unchanged", IndexFile, pp.Project)
+		return indexRows{}, fmt.Errorf("%s in %s changed while it was being rewritten; left unchanged", IndexFile, pp.Project)
 	}
 	if err := os.Rename(tmp.Name(), pp.IndexPath); err != nil {
-		return 0, err
+		return indexRows{}, err
 	}
-	return len(removed), nil
+	return rows, nil
 }
 
 // AnnotateLinks appends ✓ or ✗ after each [[slug]] in body according to links,

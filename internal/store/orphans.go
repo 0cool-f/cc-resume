@@ -380,6 +380,12 @@ func DeleteOrphansResult(ctx context.Context, claudeDir string, list []Orphan) O
 				errs = append(errs, fmt.Sprintf("%s: %v", o.Name, ErrNoSessions))
 				continue
 			}
+			live, le := LiveCheck(claudeDir)
+			if le != nil {
+				errs = append(errs, fmt.Sprintf("%s: %s; the rest was kept", o.Name, ShortErr(le)))
+				break
+			}
+			owners.live = live
 			if owners.owns(o.Kind, o.Path) {
 				errs = append(errs, fmt.Sprintf("%s now belongs to a session; kept", o.Name))
 				continue

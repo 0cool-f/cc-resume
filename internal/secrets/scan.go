@@ -658,8 +658,12 @@ func readLineInto(buf []byte, br *bufio.Reader, limit int) (line []byte, tooLong
 // maxTextFile bounds the size of a plain file that ScanText reads.
 const maxTextFile = 128 << 20
 
-// ScanText scans a plain text file, UTF-16 included; binary and oversized
-// files are skipped.
+// ErrTooLarge is returned by ScanText for a file over the size limit, which
+// is not scanned; a binary file is skipped without an error.
+var ErrTooLarge = errors.New("file too large to scan")
+
+// ScanText scans a plain text file, UTF-16 included. Binary files are
+// skipped and oversized ones fail with ErrTooLarge.
 func ScanText(path string) ([]Finding, error) { return scanText(path, nil) }
 
 // textEnc is the encoding of a text file.
@@ -740,6 +744,9 @@ type textFile struct {
 	text []byte  // UTF-8 content; nil for a binary or oversized file
 	enc  textEnc // encoding of the file on disk
 	raw  []byte  // the bytes as stored
+	// tooLarge is set for an oversized file; readers that only skip such a
+	// file ignore it.
+	tooLarge bool
 }
 
 // readText reads a text file; text is nil for a binary or oversized one.
@@ -756,12 +763,18 @@ func readText(path string) (textFile, error) {
 // readTextFrom is readText for an opened file, read from its start.
 func readTextFrom(f *os.File) (textFile, error) {
 	st, err := f.Stat()
-	if err != nil || st.Size() > maxTextFile {
+	if err != nil {
 		return textFile{}, err
 	}
+	if st.Size() > maxTextFile {
+		return textFile{tooLarge: true}, nil
+	}
 	b, err := io.ReadAll(io.LimitReader(f, maxTextFile+1))
-	if err != nil || len(b) > maxTextFile {
+	if err != nil {
 		return textFile{}, err
+	}
+	if len(b) > maxTextFile {
+		return textFile{tooLarge: true}, nil
 	}
 	if enc, ok := detectUTF16(b); ok {
 		return textFile{text: []byte(decodeUTF16(b, enc)), enc: enc, raw: b}, nil
@@ -774,8 +787,14 @@ func readTextFrom(f *os.File) (textFile, error) {
 
 func scanText(path string, on map[string]bool) ([]Finding, error) {
 	tf, err := readText(path)
-	if err != nil || tf.text == nil {
+	if err != nil {
 		return nil, err
+	}
+	if tf.tooLarge {
+		return nil, ErrTooLarge
+	}
+	if tf.text == nil {
+		return nil, nil
 	}
 	text := string(tf.text)
 	agg := newAggregator()

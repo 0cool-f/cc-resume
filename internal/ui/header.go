@@ -253,6 +253,9 @@ func (m *Model) findingsBlock(s *store.Session) string {
 	if rep.TooLarge > 0 && m.sub == nil {
 		tooLarge = ansi.Truncate(p.yellow.Render(fmt.Sprintf("%d %s too large to scan, skipped", rep.TooLarge, plural(rep.TooLarge, "line", "lines"))), w, "…") + "\n"
 	}
+	if rep.Unscanned > 0 && m.sub == nil {
+		tooLarge += ansi.Truncate(p.yellow.Render(fmt.Sprintf("%d %s could not be scanned", rep.Unscanned, plural(rep.Unscanned, "file", "files"))), w, "…") + "\n"
+	}
 	if len(rep.Findings) == 0 {
 		if tooLarge == "" {
 			return ""

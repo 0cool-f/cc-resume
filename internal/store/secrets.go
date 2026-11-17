@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -16,7 +17,7 @@ import (
 	"cc-resume/internal/secrets"
 )
 
-const secretsCacheVersion = 6
+const secretsCacheVersion = 7
 
 // SecretWhere is one file of a session in which a secret value occurs.
 type SecretWhere struct {
@@ -61,6 +62,9 @@ type SecretReport struct {
 	// TooLarge counts the lines left unscanned because they exceed the line
 	// size limit.
 	TooLarge int
+	// Unscanned counts the files that could not be scanned: unreadable or
+	// over the size limit.
+	Unscanned int
 }
 
 // RuleCount is the number of distinct findings of one rule.
@@ -195,6 +199,9 @@ type secretCacheEntry struct {
 	ModTime  time.Time         `json:"mtime"`
 	Findings []secrets.Finding `json:"findings"`
 	TooLarge int               `json:"tooLarge,omitempty"`
+	// Unscanned marks a file over the size limit, a result fixed by its size
+	// and modification time.
+	Unscanned bool `json:"unscanned,omitempty"`
 }
 
 type secretCacheFile struct {
@@ -289,6 +296,7 @@ func ScanSecrets(ctx context.Context, sessions []Session, opt SecretOptions, emi
 	// one key even while scans for other cache directories start.
 	keyID, unpin := pinHashKey(opt.CacheFile)
 	defer unpin()
+	since := forgetMark()
 	old := loadSecretCache(opt.CacheFile)
 	var mu sync.Mutex
 	fresh := map[string]secretCacheEntry{}
@@ -316,7 +324,7 @@ func ScanSecrets(ctx context.Context, sessions []Session, opt SecretOptions, emi
 		scanned++
 		ev := SecretEvent{ID: sj.s.ID, Key: sj.s.Key(), Report: rep, Done: done, Total: len(sessions)}
 		if scanned%25 == 0 {
-			saveSecretCacheAs(opt.CacheFile, mergeEntries(old, fresh), keyID)
+			saveScanSecretCache(opt.CacheFile, since, mergeEntries(old, fresh), keyID)
 		}
 		mu.Unlock()
 		emit(ev)
@@ -360,7 +368,7 @@ queue:
 	if opt.Merge || ctx.Err() != nil {
 		fresh = mergeEntries(old, fresh)
 	}
-	saveSecretCacheAs(opt.CacheFile, fresh, keyID)
+	saveScanSecretCache(opt.CacheFile, since, fresh, keyID)
 }
 
 // mergeEntries is the cache content to persist mid-scan: finished results
@@ -373,10 +381,12 @@ func mergeEntries(old, fresh map[string]secretCacheEntry) map[string]secretCache
 }
 
 // fileResult is the cache entry of one scanned file; ok is false when the
-// file is no longer a regular file.
+// file is gone or no longer regular, and failed when it could not be read,
+// which is reported but never cached so the next scan retries it.
 type fileResult struct {
-	entry secretCacheEntry
-	ok    bool
+	entry  secretCacheEntry
+	ok     bool
+	failed bool
 }
 
 // scanFile scans one file unless the cache holds it with the same size and
@@ -387,16 +397,25 @@ func scanFile(f secretFile, cache map[string]secretCacheEntry) fileResult {
 		return fileResult{}
 	}
 	if e, ok := cache[f.path]; ok && e.Size == st.Size() && e.ModTime.Equal(st.ModTime()) {
-		return fileResult{e, true}
+		return fileResult{entry: e, ok: true}
 	}
 	var fs []secrets.Finding
 	large := 0
 	if f.jsonl() {
-		fs, large, _ = secrets.ScanJSONLCounted(f.path)
+		fs, large, err = secrets.ScanJSONLCounted(f.path)
 	} else {
-		fs, _ = secrets.ScanText(f.path)
+		fs, err = secrets.ScanText(f.path)
 	}
-	return fileResult{secretCacheEntry{Size: st.Size(), ModTime: st.ModTime(), Findings: fs, TooLarge: large}, true}
+	e := secretCacheEntry{Size: st.Size(), ModTime: st.ModTime(), Findings: fs, TooLarge: large}
+	switch {
+	case errors.Is(err, secrets.ErrTooLarge):
+		e.Unscanned = true
+	case errors.Is(err, os.ErrNotExist):
+		return fileResult{}
+	case err != nil:
+		return fileResult{ok: true, failed: true}
+	}
+	return fileResult{entry: e, ok: true}
 }
 
 // aggregate builds the session report from the results of its files, in file
@@ -406,14 +425,21 @@ func aggregate(list []secretFile, results []fileResult) (SecretReport, map[strin
 	byKey := map[string]*SecretFinding{}
 	var order []*SecretFinding
 	var files []SecretFileCount
-	tooLarge := 0
+	tooLarge, unscanned := 0, 0
 	for i, f := range list {
 		if !results[i].ok {
+			continue
+		}
+		if results[i].failed {
+			unscanned++
 			continue
 		}
 		e := results[i].entry
 		entries[f.path] = e
 		tooLarge += e.TooLarge
+		if e.Unscanned {
+			unscanned++
+		}
 		if len(e.Findings) > 0 {
 			fc := SecretFileCount{File: f.rel, Rules: map[string]int{}}
 			for _, ff := range e.Findings {
@@ -435,7 +461,7 @@ func aggregate(list []secretFile, results []fileResult) (SecretReport, map[strin
 			}
 		}
 	}
-	rep := SecretReport{Files: files, TooLarge: tooLarge}
+	rep := SecretReport{Files: files, TooLarge: tooLarge, Unscanned: unscanned}
 	for _, sf := range order {
 		rep.Findings = append(rep.Findings, *sf)
 		rep.Total += sf.Count

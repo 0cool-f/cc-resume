@@ -2,6 +2,7 @@ package store
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -65,6 +66,10 @@ func isLowerHex(b []byte) bool {
 	return len(b) > 0
 }
 
+// errRefsSkipped means a transcript holds lines over MaxLine, which are not
+// searched for references, so its references are unknown.
+var errRefsSkipped = errors.New("transcript has lines too large to search for references")
+
 // teamRefsOf reads the transcripts and returns, for each referenced tasks or
 // teams prefix, the session ids whose transcript references it; an error means
 // a transcript could not be read and the result may be incomplete. A
@@ -89,10 +94,13 @@ func teamRefsOf(files []string) (map[string]map[string]bool, error) {
 			continue
 		}
 		set := map[string]bool{}
-		_, err = ReadLinesCounted(f, func(line []byte) bool {
+		skipped, err := ReadLinesCounted(f, func(line []byte) bool {
 			teamRefsIn(line, func(p string) { set[p] = true })
 			return true
 		})
+		if err == nil && skipped > 0 {
+			err = errRefsSkipped
+		}
 		if err != nil {
 			if first == nil {
 				first = err
