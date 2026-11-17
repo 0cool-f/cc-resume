@@ -1,0 +1,78 @@
+name: dependabot-merge
+
+# Squash-merges a Dependabot pull request once the ci workflow has passed on its head commit.
+# It never checks out the pull request: it runs with a write token, so it only reads metadata through the API.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: dependabot-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+
+          numbers=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .head.ref == env.HEAD_BRANCH) | .number] | .[]")
+          if [ "$(printf '%s\n' "$numbers" | grep -c .)" -ne 1 ]; then
+            echo "expected exactly one open pull request for $HEAD_BRANCH at $HEAD_SHA, found: ${numbers:-none}"
+            exit 1
+          fi
+          pr=$numbers
+
+          info=$(gh pr view "$pr" --json author,baseRefName,headRefOid,isDraft,commits)
+          author=$(jq -r '.author.login' <<<"$info")
+          base=$(jq -r '.baseRefName' <<<"$info")
+          head=$(jq -r '.headRefOid' <<<"$info")
+          draft=$(jq -r '.isDraft' <<<"$info")
+          foreign=$(jq '[.commits[].authors[].login | select(. != "dependabot[bot]")] | length' <<<"$info")
+
+          if [ "$author" != "dependabot[bot]" ] && [ "$author" != "app/dependabot" ]; then
+            echo "#$pr is by $author, not Dependabot"; exit 1
+          fi
+          if [ "$base" != "main" ] || [ "$draft" != "false" ]; then
+            echo "#$pr targets $base (draft: $draft); only ready pull requests into main are merged"; exit 1
+          fi
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "#$pr moved to $head after ci ran on $HEAD_SHA; the next ci run decides"; exit 0
+          fi
+          if [ "$foreign" -ne 0 ]; then
+            echo "#$pr has commits by someone other than Dependabot; merge it by hand"; exit 0
+          fi
+
+          message=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq '.commit.message')
+          total=$(grep -cE '^ *update-type: ' <<<"$message" || true)
+          major=$(grep -cE '^ *update-type: version-update:semver-major$' <<<"$message" || true)
+          known=$(grep -cE '^ *update-type: version-update:semver-(major|minor|patch)$' <<<"$message" || true)
+          if [ "$total" -eq 0 ] || [ "$known" -ne "$total" ]; then
+            echo "#$pr has no readable update-type metadata; merge it by hand"; exit 0
+          fi
+          if [ "$major" -ne 0 ]; then
+            echo "#$pr contains a major update; merge it by hand"; exit 0
+          fi
+
+          gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
+          echo "merged #$pr ($total updates, none major)"
