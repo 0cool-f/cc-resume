@@ -65,7 +65,7 @@ func TestEditDiff(t *testing.T) {
 	t.Parallel()
 	r := &renderer{width: 80, tools: true, hl: newHighlighter(true, colorprofile.Unknown)}
 	lines := r.details("Edit", []byte(`{"file_path":"a.go","old_string":"x := 1","new_string":"x := 2\ny := 3"}`))
-	plain := ansi.Strip(strings.Join(lines, "\n"))
+	plain := ansi.Strip(joinLines(lines))
 	if plain != "- x := 1\n+ x := 2\n+ y := 3" {
 		t.Errorf("diff = %q", plain)
 	}
@@ -76,8 +76,8 @@ func TestWriteTruncation(t *testing.T) {
 	r := &renderer{width: 80, tools: true, hl: newHighlighter(false, colorprofile.Unknown)}
 	content := strings.Repeat("line\n", 100)
 	lines := r.details("Write", []byte(`{"file_path":"a.txt","content":`+quote(content)+`}`))
-	if len(lines) != maxWriteLines+1 || !strings.Contains(ansi.Strip(lines[len(lines)-1]), "70 more lines") {
-		t.Errorf("got %d lines, last %q", len(lines), lines[len(lines)-1])
+	if len(lines) != maxWriteLines+1 || !strings.Contains(ansi.Strip(lines[len(lines)-1].s), "70 more lines") {
+		t.Errorf("got %d lines, last %q", len(lines), lines[len(lines)-1].s)
 	}
 }
 

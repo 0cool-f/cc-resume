@@ -93,6 +93,12 @@ func fixture(t *testing.T, f fakes) store.Session {
 		msg("assistant", tool("Bash", map[string]any{"command": "export GH=" + f.gh + "\nls", "description": "Set token"})),
 		msg("assistant", tool("Edit", map[string]any{"file_path": "a.go", "old_string": "x := 1", "new_string": "x := 2"})),
 		msg("assistant", tool("Read", map[string]any{"file_path": "/tmp/demo/a.go"})),
+		msg("assistant", []map[string]any{
+			{"type": "thinking", "thinking": "private reasoning", "signature": "sig"},
+			{"type": "tool_use", "id": "toolu_9", "name": "Bash", "input": map[string]any{"command": "make deploy"}},
+			{"type": "image", "source": map[string]any{"type": "base64", "data": "AAAA"}},
+		}),
+		msg("user", []map[string]any{{"type": "tool_result", "tool_use_id": "toolu_9", "is_error": true, "content": "deploy failed for " + f.aws + "\nsecond line"}}),
 		map[string]any{"type": "system", "subtype": "compact_boundary", "timestamp": "2026-06-01T10:01:00.000Z"},
 		msg("user", "thanks"),
 		map[string]any{"type": "custom-title", "customTitle": "Config & keys: the <demo>", "sessionId": sessID},

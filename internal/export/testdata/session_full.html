@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Config &amp; keys: the &lt;demo&gt;</title>
 <style>
-:root{color-scheme:light dark;--bg:#fafafa;--fg:#1c1c1c;--muted:#6b6b6b;--line:#d8d8d8;--card:#fff;--you:#005f87;--bot:#af5f00;--code:#f0f0f0}
-@media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--fg:#d4d4d4;--muted:#8a8a8a;--line:#3a3a3a;--card:#252526;--you:#5fafff;--bot:#ffaf5f;--code:#2d2d2d}}
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#1c1c1c;--muted:#6b6b6b;--line:#d8d8d8;--card:#fff;--you:#005f87;--bot:#af5f00;--code:#f0f0f0;--err:#b00020}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--fg:#d4d4d4;--muted:#8a8a8a;--line:#3a3a3a;--card:#252526;--you:#5fafff;--bot:#ffaf5f;--code:#2d2d2d;--err:#ff6b6b}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
 main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}
 h1{font-size:1.5rem;margin:.2rem 0 1rem}
@@ -23,6 +23,8 @@ section.assistant>h3{color:var(--bot)}
 pre{background:var(--code);padding:.6rem .8rem;border-radius:4px;overflow-x:auto;font:13px/1.4 ui-monospace,monospace}
 code{font-family:ui-monospace,monospace;font-size:.92em}
 .tool{color:var(--muted);margin:.25rem 0}
+.tool.dim{opacity:.7}
+.err{color:var(--err);font-weight:600}
 details>summary{cursor:pointer}
 details.tool pre{color:var(--fg)}
 details.agent{border:1px solid var(--line);border-radius:6px;padding:.4rem 1rem;margin:1rem 0;background:var(--bg)}
@@ -200,6 +202,11 @@ table{border-collapse:collapse}td,th{border:1px solid var(--line);padding:.2rem 
 </span></span></span></code></pre>
 </details>
 <div class="tool">⚙ Read — /tmp/demo/a.go</div>
+<div class="tool dim">thinking (17 chars)</div>
+<details class="tool"><summary>⚙ Bash — make deploy <span class="err">✗ error</span>: deploy failed for AKIA…E0</summary>
+<pre class="chroma"><code><span class="line"><span class="cl">make deploy</span></span></code></pre>
+</details>
+<div class="tool dim">[image]</div>
 <hr class="compact" title="conversation compacted">
 <section class="turn user"><h3>You</h3><div class="body"><p>thanks</p>
 </div></section>

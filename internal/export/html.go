@@ -20,8 +20,8 @@ import (
 )
 
 const pageCSS = `
-:root{color-scheme:light dark;--bg:#fafafa;--fg:#1c1c1c;--muted:#6b6b6b;--line:#d8d8d8;--card:#fff;--you:#005f87;--bot:#af5f00;--code:#f0f0f0}
-@media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--fg:#d4d4d4;--muted:#8a8a8a;--line:#3a3a3a;--card:#252526;--you:#5fafff;--bot:#ffaf5f;--code:#2d2d2d}}
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#1c1c1c;--muted:#6b6b6b;--line:#d8d8d8;--card:#fff;--you:#005f87;--bot:#af5f00;--code:#f0f0f0;--err:#b00020}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--fg:#d4d4d4;--muted:#8a8a8a;--line:#3a3a3a;--card:#252526;--you:#5fafff;--bot:#ffaf5f;--code:#2d2d2d;--err:#ff6b6b}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
 main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}
 h1{font-size:1.5rem;margin:.2rem 0 1rem}
@@ -37,6 +37,8 @@ section.assistant>h3{color:var(--bot)}
 pre{background:var(--code);padding:.6rem .8rem;border-radius:4px;overflow-x:auto;font:13px/1.4 ui-monospace,monospace}
 code{font-family:ui-monospace,monospace;font-size:.92em}
 .tool{color:var(--muted);margin:.25rem 0}
+.tool.dim{opacity:.7}
+.err{color:var(--err);font-weight:600}
 details>summary{cursor:pointer}
 details.tool pre{color:var(--fg)}
 details.agent{border:1px solid var(--line);border-radius:6px;padding:.4rem 1rem;margin:1rem 0;background:var(--bg)}
@@ -205,6 +207,10 @@ func (d *document) html() ([]byte, error) {
 				fmt.Fprintf(&b, "<section class=\"turn assistant\"><h3>Claude</h3><div class=\"body\">%s</div></section>\n", prose(it.Text))
 			case transcript.ToolItem:
 				d.toolHTML(&b, it, fm)
+			case transcript.ThinkingItem:
+				fmt.Fprintf(&b, "<div class=\"tool dim\">thinking (%s chars)</div>\n", html.EscapeString(it.Text))
+			case transcript.ImageItem:
+				b.WriteString("<div class=\"tool dim\">[image]</div>\n")
 			case transcript.CompactItem:
 				b.WriteString("<hr class=\"compact\" title=\"conversation compacted\">\n")
 			case transcript.GapItem:
@@ -227,15 +233,22 @@ func (d *document) toolHTML(b *strings.Builder, it transcript.Item, fm *chromaht
 	if s := oneLine(strip(transcript.ToolSummary(it.Tool, it.Input))); s != "" {
 		line += " — " + s
 	}
+	errHTML := ""
+	if it.Failed {
+		errHTML = " <span class=\"err\">✗ error</span>"
+		if e := oneLine(strip(transcript.ErrorLine(it))); e != "" {
+			errHTML += ": " + html.EscapeString(e)
+		}
+	}
 	var dets []transcript.Detail
 	if d.opt.Tools {
 		dets = transcript.ToolDetails(it.Tool, it.Input)
 	}
 	if len(dets) == 0 {
-		fmt.Fprintf(b, "<div class=\"tool\">%s</div>\n", html.EscapeString(line))
+		fmt.Fprintf(b, "<div class=\"tool\">%s%s</div>\n", html.EscapeString(line), errHTML)
 		return
 	}
-	fmt.Fprintf(b, "<details class=\"tool\"><summary>%s</summary>\n", html.EscapeString(line))
+	fmt.Fprintf(b, "<details class=\"tool\"><summary>%s%s</summary>\n", html.EscapeString(line), errHTML)
 	for _, det := range dets {
 		b.WriteString(highlight(fm, strings.TrimRight(strip(det.Body), "\n"), det.Lang) + "\n")
 	}

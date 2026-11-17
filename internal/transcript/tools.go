@@ -56,9 +56,24 @@ func firstLine(s string) string {
 	return s
 }
 
+// dline is one line of a tool detail body; tint is the escape sequence that
+// switches on its background, empty for none.
+type dline struct {
+	s    string
+	tint string
+}
+
+func plainLines(ls []string) []dline {
+	out := make([]dline, len(ls))
+	for i, l := range ls {
+		out[i] = dline{s: l}
+	}
+	return out
+}
+
 // details returns the indented, highlighted body shown under a tool line when
 // tool details are enabled; most tools have none.
-func (r *renderer) details(name string, input json.RawMessage) []string {
+func (r *renderer) details(name string, input json.RawMessage) []dline {
 	var in struct {
 		Command   string `json:"command"`
 		FilePath  string `json:"file_path"`
@@ -80,60 +95,191 @@ func (r *renderer) details(name string, input json.RawMessage) []string {
 	}
 	switch name {
 	case "Bash":
-		return r.capped(r.hl.lines(in.Command, "", "bash"), maxBashLines)
+		return r.capped(plainLines(r.hl.lines(in.Command, "", "bash")), maxBashLines, "")
 	case "Edit":
 		return r.diff(in.FilePath, in.OldString, in.NewString)
 	case "MultiEdit":
-		var out []string
+		var out []dline
 		for _, e := range in.Edits {
 			out = append(out, r.diff(in.FilePath, e.OldString, e.NewString)...)
 		}
-		return r.capped(out, maxDiffLines)
+		return r.capped(out, maxDiffLines, diffHint)
 	case "Write":
-		return r.capped(r.hl.lines(in.Content, in.FilePath, ""), maxWriteLines)
+		return r.capped(plainLines(r.hl.lines(in.Content, in.FilePath, "")), maxWriteLines, "")
 	}
 	return nil
 }
 
-func (r *renderer) capped(lines []string, n int) []string {
+// diffHint tells where a capped edit can be seen whole.
+const diffHint = " (export shows the whole edit)"
+
+func (r *renderer) capped(lines []dline, n int, hint string) []dline {
 	if len(lines) <= n {
 		return lines
 	}
-	more := r.muted.Render(fmt.Sprintf("… %d more lines", len(lines)-n))
-	return append(append([]string{}, lines[:n]...), more)
+	more := r.muted.Render(fmt.Sprintf("… %d more lines%s", len(lines)-n, hint))
+	return append(append([]dline{}, lines[:n]...), dline{s: more})
 }
 
-// diff renders old/new text as a unified-style block with +/- gutters and
-// syntax-highlighted content.
-func (r *renderer) diff(file, oldS, newS string) []string {
-	var out []string
+// diff renders old/new text as a line diff with +/- gutters, up to
+// diffContext unchanged lines around each change and syntax-highlighted
+// content.
+func (r *renderer) diff(file, oldS, newS string) []dline {
+	rows, a, b := diffOf(oldS, newS)
+	styled := func(text string, plain []string) func(int) string {
+		hl := r.hl.lines(text, file, "")
+		return func(i int) string {
+			if i < len(hl) {
+				return hl[i]
+			}
+			return plain[i]
+		}
+	}
+	oldLine, newLine := styled(oldS, a), styled(newS, b)
 	del := lipgloss.NewStyle().Foreground(r.red)
 	add := lipgloss.NewStyle().Foreground(r.green)
-	if oldS != "" {
-		for _, l := range r.hl.lines(oldS, file, "") {
-			out = append(out, del.Render("- ")+l)
+	out := make([]dline, 0, len(rows))
+	for _, row := range rows {
+		switch row.kind {
+		case rowDel:
+			out = append(out, dline{del.Render("- ") + oldLine(row.a), r.delOn})
+		case rowAdd:
+			out = append(out, dline{add.Render("+ ") + newLine(row.b), r.addOn})
+		case rowKeep:
+			out = append(out, dline{s: "  " + newLine(row.b)})
+		default:
+			out = append(out, dline{s: r.muted.Render("  " + string(rowGap))})
 		}
 	}
-	if newS != "" {
-		for _, l := range r.hl.lines(newS, file, "") {
-			out = append(out, add.Render("+ ")+l)
-		}
-	}
-	return r.capped(out, maxDiffLines)
+	return r.capped(out, maxDiffLines, diffHint)
 }
 
-func (r *renderer) toolBlock(name string, input json.RawMessage) string {
-	head := r.muted.Render("⚙ " + safe(textsafe.OneLine(name)))
-	if s := summarize(name, input); s != "" {
-		head += r.muted.Render(" — " + safe(s))
+// tinted gives s the background tint on, restoring it after every reset.
+func tinted(s, on string) string {
+	if on == "" {
+		return s
 	}
-	lines := []string{ansi.Truncate(head, r.width, "…")}
+	var b strings.Builder
+	b.WriteString(on)
+	for rest := s; ; {
+		i := strings.Index(rest, "\x1b[")
+		if i < 0 {
+			b.WriteString(rest)
+			break
+		}
+		b.WriteString(rest[:i])
+		rest = rest[i:]
+		j := strings.IndexByte(rest, 'm')
+		if j < 0 {
+			b.WriteString(rest)
+			break
+		}
+		seq := rest[:j+1]
+		b.WriteString(seq)
+		if seq == "\x1b[0m" || seq == "\x1b[m" {
+			b.WriteString(on)
+		}
+		rest = rest[j+1:]
+	}
+	b.WriteString("\x1b[m")
+	return b.String()
+}
+
+// maxWrapLines is the number of screen lines a long tool line may take.
+const maxWrapLines = 3
+
+// wrapHang breaks s into at most maxWrapLines lines of at most width cells,
+// the continuation lines indented by hang cells; what does not fit ends in an
+// ellipsis. A line that fits, or any line when width is not positive, is
+// returned as it is.
+func wrapHang(s string, width, hang int) []string {
+	if width <= 0 || ansi.StringWidth(s) <= width {
+		return []string{s}
+	}
+	w := max(width-hang, 1)
+	parts := strings.Split(ansi.Hardwrap(s, w, true), "\n")
+	if len(parts) > maxWrapLines {
+		parts = parts[:maxWrapLines]
+		parts[maxWrapLines-1] = ansi.Truncate(parts[maxWrapLines-1], max(w-1, 0), "") + "\x1b[m…"
+	}
+	pad := strings.Repeat(" ", hang)
+	for i := range parts {
+		if i > 0 {
+			parts[i] = pad + parts[i]
+		}
+		if i < len(parts)-1 {
+			parts[i] += "\x1b[m"
+		}
+	}
+	return parts
+}
+
+// marker is the one-line stub of a thinking or image item.
+func marker(it Item) string {
+	if it.Kind == ImageItem {
+		return "[image]"
+	}
+	return "∴ thinking (" + it.Text + " chars)"
+}
+
+// errorText is the first line of a failed tool call's result text, masked and
+// stripped of control characters; masked values stay wrapped in the secrets
+// package sentinels. The first lines are masked together so a value that
+// spans lines is still found.
+func errorText(it Item) string {
+	s := strings.TrimSpace(safe(it.Err))
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		s = s[:i]
+	}
+	return textsafe.OneLine(s)
+}
+
+// ErrorLine is the one-line error text of a failed tool call, masked like
+// ToolSummary, or "" when the call did not fail or its result had no text.
+func ErrorLine(it Item) string {
+	if !it.Failed {
+		return ""
+	}
+	return errorText(it)
+}
+
+func (r *renderer) toolBlock(it Item) string {
+	head := "⚙ " + safe(textsafe.OneLine(it.Tool))
+	if s := summarize(it.Tool, it.Input); s != "" {
+		head += " — " + safe(s)
+	}
+	var lines []string
+	for _, l := range r.wrap(head, r.width, 2) {
+		lines = append(lines, r.muted.Render(l))
+	}
+	if it.Failed {
+		msg := "✗ error"
+		if e := errorText(it); e != "" {
+			msg += ": " + e
+		}
+		red := lipgloss.NewStyle().Foreground(r.red)
+		l := "    " + msg
+		if !r.plain {
+			l = "    " + ansi.Truncate(msg, max(r.width-4, 1), "…")
+		}
+		lines = append(lines, red.Render(l))
+	}
 	if r.tools {
-		for _, l := range r.details(name, input) {
-			lines = append(lines, "    "+ansi.Truncate(l, r.width-4, "…"))
+		for _, d := range r.details(it.Tool, it.Input) {
+			for _, l := range r.wrap(d.s, r.width-4, 2) {
+				lines = append(lines, "    "+tinted(l, d.tint))
+			}
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// wrap is wrapHang, except that the scan pass keeps every line whole.
+func (r *renderer) wrap(s string, width, hang int) []string {
+	if r.plain {
+		return []string{s}
+	}
+	return wrapHang(s, width, hang)
 }
 
 // ToolSummary is the one-line description of a tool call with secrets masked;
@@ -167,16 +313,21 @@ func ToolDetails(name string, input json.RawMessage) []Detail {
 		return nil
 	}
 	diff := func(o, n string) Detail {
-		var lines []string
-		for _, side := range []struct{ pre, text string }{{"- ", o}, {"+ ", n}} {
-			if side.text == "" {
-				continue
-			}
-			for l := range strings.SplitSeq(strings.TrimRight(side.text, "\n"), "\n") {
-				lines = append(lines, side.pre+l)
+		rows, a, b := diffOf(safe(o), safe(n))
+		lines := make([]string, 0, len(rows))
+		for _, row := range rows {
+			switch row.kind {
+			case rowDel:
+				lines = append(lines, "- "+a[row.a])
+			case rowAdd:
+				lines = append(lines, "+ "+b[row.b])
+			case rowKeep:
+				lines = append(lines, "  "+b[row.b])
+			default:
+				lines = append(lines, "  "+string(rowGap))
 			}
 		}
-		return Detail{Lang: "diff", Body: safe(strings.Join(lines, "\n"))}
+		return Detail{Lang: "diff", Body: strings.Join(lines, "\n")}
 	}
 	switch name {
 	case "Bash":

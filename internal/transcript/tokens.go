@@ -26,4 +26,6 @@ var (
 	TokBlue   = Token{"#0550ae", "#79c0ff"}
 	TokBot    = Token{"#af5f00", "#ffaf5f"}
 	TokCurBg  = Token{"#d0e4f5", "#264f78"}
+	TokDelBg  = Token{"#ffe3e3", "#3d2024"}
+	TokAddBg  = Token{"#dcf5e1", "#1d3a27"}
 )

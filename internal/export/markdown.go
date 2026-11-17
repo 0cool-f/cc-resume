@@ -78,12 +78,23 @@ func (d *document) conversation(b *strings.Builder, items []transcript.Item, lev
 				line += " — " + s
 			}
 			b.WriteString(line + "\n")
+			if it.Failed {
+				b.WriteString("  - **✗ error**")
+				if e := oneLine(strip(transcript.ErrorLine(it))); e != "" {
+					b.WriteString(": " + code(e))
+				}
+				b.WriteString("\n")
+			}
 			if d.opt.Tools {
 				for _, det := range transcript.ToolDetails(it.Tool, it.Input) {
 					b.WriteString("\n" + fenced(det.Lang, strip(det.Body)))
 				}
 			}
 			b.WriteString("\n")
+		case transcript.ThinkingItem:
+			b.WriteString("*— thinking (" + it.Text + " chars) —*\n\n")
+		case transcript.ImageItem:
+			b.WriteString("*[image]*\n\n")
 		case transcript.CompactItem:
 			b.WriteString("*— conversation compacted —*\n\n")
 		case transcript.GapItem:

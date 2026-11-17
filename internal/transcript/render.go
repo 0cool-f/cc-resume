@@ -3,12 +3,15 @@
 package transcript
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"image/color"
 	"strconv"
 	"strings"
 	"sync"
+	"unicode"
+	"unicode/utf8"
 
 	"cc-resume/internal/secrets"
 	"cc-resume/internal/store"
@@ -27,6 +30,10 @@ const (
 	CompactItem
 	// GapItem marks lines that were too large to read; Text holds their count.
 	GapItem
+	// ThinkingItem is a thinking block; Text holds its length in characters.
+	ThinkingItem
+	// ImageItem is an image block.
+	ImageItem
 )
 
 // Item is one displayable element of a conversation.
@@ -35,10 +42,15 @@ type Item struct {
 	Text  string
 	Tool  string
 	Input json.RawMessage
+	// Failed marks a tool call whose result has is_error; Err holds the start
+	// of the result text, unmasked.
+	Failed bool
+	Err    string
 }
 
-// Load parses a session file into displayable items. Tool results, thinking
-// blocks, sidechain turns and injected messages are dropped.
+// Load parses a session file into displayable items. Tool results only mark
+// their call as failed, thinking blocks keep their length, and sidechain turns
+// and injected messages are dropped.
 func Load(path string) ([]Item, error) { return load(path, false) }
 
 // LoadAgent parses a subagent transcript, whose turns are all sidechain
@@ -47,6 +59,7 @@ func LoadAgent(path string) ([]Item, error) { return load(path, true) }
 
 func load(path string, agent bool) ([]Item, error) {
 	var items []Item
+	calls := map[string]int{} // tool_use id -> index of its ToolItem
 	tooLarge, err := store.ReadRecordsCounted(path, func(_ []byte, r *store.Record) bool {
 		switch r.Type {
 		case "user":
@@ -56,19 +69,44 @@ func load(path string, agent bool) ([]Item, error) {
 			}
 			if t != "" {
 				items = append(items, Item{Kind: UserItem, Text: t})
+				return true
+			}
+			if r.Message == nil || (r.IsSidechain && !agent) {
+				return true
+			}
+			for _, b := range rawBlocks(r.Message) {
+				if b.Type != "tool_result" {
+					continue
+				}
+				text, images := resultContent(b.Content)
+				if i, ok := calls[b.ToolUseID]; ok && b.IsError {
+					items[i].Failed, items[i].Err = true, text
+				}
+				for range images {
+					items = append(items, Item{Kind: ImageItem})
+				}
 			}
 		case "assistant":
 			if (r.IsSidechain && !agent) || r.Message == nil {
 				return true
 			}
-			for _, b := range r.Message.Blocks() {
+			for _, b := range rawBlocks(r.Message) {
 				switch b.Type {
 				case "text":
 					if t := strings.TrimSpace(b.Text); t != "" {
 						items = append(items, Item{Kind: AssistantItem, Text: t})
 					}
 				case "tool_use":
+					if b.ID != "" {
+						calls[b.ID] = len(items)
+					}
 					items = append(items, Item{Kind: ToolItem, Tool: b.Name, Input: b.Input})
+				case "thinking":
+					if n := utf8.RuneCountInString(b.Thinking); n > 0 {
+						items = append(items, Item{Kind: ThinkingItem, Text: strconv.Itoa(n)})
+					}
+				case "image":
+					items = append(items, Item{Kind: ImageItem})
 				}
 			}
 		case "system":
@@ -82,6 +120,86 @@ func load(path string, agent bool) ([]Item, error) {
 		items = append(items, Item{Kind: GapItem, Text: strconv.Itoa(tooLarge)})
 	}
 	return items, err
+}
+
+// rawBlock is a content block with the fields the transcript view needs;
+// store.Block leaves out the bulky ones.
+type rawBlock struct {
+	Type      string          `json:"type"`
+	Text      string          `json:"text"`
+	Name      string          `json:"name"`
+	ID        string          `json:"id"`
+	ToolUseID string          `json:"tool_use_id"`
+	Input     json.RawMessage `json:"input"`
+	Thinking  string          `json:"thinking"`
+	IsError   bool            `json:"is_error"`
+	Content   json.RawMessage `json:"content"`
+}
+
+// rawBlocks decodes message content, a string or a block array.
+func rawBlocks(m *store.Message) []rawBlock {
+	raw := bytes.TrimSpace(m.Content)
+	if len(raw) == 0 {
+		return nil
+	}
+	if raw[0] == '"' {
+		var s string
+		if json.Unmarshal(raw, &s) != nil {
+			return nil
+		}
+		return []rawBlock{{Type: "text", Text: s}}
+	}
+	var bs []rawBlock
+	if json.Unmarshal(raw, &bs) != nil {
+		return nil
+	}
+	return bs
+}
+
+// maxErrChars bounds the part of a tool result text kept for display.
+const maxErrChars = 4096
+
+// resultContent returns the start of the text of a tool result and the number
+// of images in it; the content is a string or a block array.
+func resultContent(raw json.RawMessage) (string, int) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 {
+		return "", 0
+	}
+	var text string
+	images := 0
+	if raw[0] == '"' {
+		_ = json.Unmarshal(raw, &text)
+	} else {
+		var bs []rawBlock
+		if json.Unmarshal(raw, &bs) == nil {
+			var parts []string
+			for _, b := range bs {
+				switch b.Type {
+				case "text":
+					parts = append(parts, b.Text)
+				case "image":
+					images++
+				}
+			}
+			text = strings.Join(parts, "\n")
+		}
+	}
+	return cutErrText(text), images
+}
+
+// cutErrText keeps at most maxErrChars bytes of text. The cut also drops the
+// run of non-space characters it lands in, because the detector cannot
+// recognise, and so cannot mask, a secret cut in half.
+func cutErrText(text string) string {
+	if len(text) <= maxErrChars {
+		return text
+	}
+	text = strings.ToValidUTF8(text[:maxErrChars], "")
+	if i := strings.LastIndexFunc(text, unicode.IsSpace); i >= 0 {
+		return text[:i] + " …"
+	}
+	return "…"
 }
 
 // Options controls Render.
@@ -115,14 +233,17 @@ type Result struct {
 }
 
 type renderer struct {
-	width           int
-	tools           bool
-	hl              *highlighter
-	muted           lipgloss.Style
-	you             lipgloss.Style
-	bot             lipgloss.Style
-	red             color.Color
-	green           color.Color
+	width int
+	tools bool
+	hl    *highlighter
+	muted lipgloss.Style
+	you   lipgloss.Style
+	bot   lipgloss.Style
+	red   color.Color
+	green color.Color
+	// delOn and addOn switch on the background tint of removed and added diff
+	// lines.
+	delOn, addOn    string
 	markOn, markOff string
 	dark            bool
 	// plain skips Markdown: the secret scan pass reads masked values from the
@@ -147,6 +268,8 @@ func Render(items []Item, opt Options) Result {
 	}
 	r.dark = opt.Dark
 	r.markOn, r.markOff = markSequences(lipgloss.NewStyle().Reverse(true).Foreground(r.red))
+	r.delOn, _ = markSequences(lipgloss.NewStyle().Background(TokDelBg.Color(opt.Dark)))
+	r.addOn, _ = markSequences(lipgloss.NewStyle().Background(TokAddBg.Color(opt.Dark)))
 
 	total := 0
 	for _, it := range items {
@@ -207,7 +330,13 @@ func (r *renderer) item(it Item, lastWasTool *bool) string {
 		if !*lastWasTool {
 			b.WriteString("\n")
 		}
-		b.WriteString(r.toolBlock(it.Tool, it.Input) + "\n")
+		b.WriteString(r.toolBlock(it) + "\n")
+		*lastWasTool = true
+	case ThinkingItem, ImageItem:
+		if !*lastWasTool {
+			b.WriteString("\n")
+		}
+		b.WriteString(r.muted.Faint(true).Render(marker(it)) + "\n")
 		*lastWasTool = true
 	case GapItem:
 		b.WriteString("\n" + r.muted.Render(fmt.Sprintf("%s lines too large to show were skipped", it.Text)) + "\n")
