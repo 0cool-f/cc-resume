@@ -16,7 +16,7 @@ func TestFirstRenderAndHighlightDoNotRace(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			if i%2 == 0 {
-				_ = newHighlighter(i%4 == 0)
+				_ = newHighlighter(i%4 == 0, 0)
 			} else {
 				_ = Markdown("```go\nx := 1\n```\n", 40+i, i%3 == 0)
 			}

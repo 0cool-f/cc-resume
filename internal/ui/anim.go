@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"cc-resume/internal/transcript"
+
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -142,7 +144,7 @@ func flashStyle(dark bool, frame int) lipgloss.Style {
 	}
 	ld := lipgloss.LightDark(dark)
 	peak := ld(lipgloss.Color("#0b3d1a"), lipgloss.Color("#eaffee"))
-	green := ld(lipgloss.Color("#1a7f37"), lipgloss.Color("#7ee787"))
+	green := transcript.TokGreen.Color(dark)
 	ramp := lipgloss.Blend1D(flashFrames-1, peak, green)
 	c := ramp[min(frame-1, len(ramp)-1)]
 	return st.Foreground(c).Bold(frame <= 2)
@@ -225,9 +227,9 @@ func rampStops(dark bool, kind statKind) (soft, intense color.Color) {
 	case statCategory:
 		return ld(lipgloss.Color("#f0d3a0"), lipgloss.Color("#5e4318")), ld(lipgloss.Color("#b45309"), lipgloss.Color("#ffb454"))
 	case statMonth:
-		return ld(lipgloss.Color("#a6d8b3"), lipgloss.Color("#2c5a34")), ld(lipgloss.Color("#1a7f37"), lipgloss.Color("#7ee787"))
+		return ld(lipgloss.Color("#a6d8b3"), lipgloss.Color("#2c5a34")), transcript.TokGreen.Color(dark)
 	}
-	return ld(lipgloss.Color("#a9cde8"), lipgloss.Color("#2d4f73")), ld(lipgloss.Color("#005f87"), lipgloss.Color("#5fafff"))
+	return ld(lipgloss.Color("#a9cde8"), lipgloss.Color("#2d4f73")), transcript.TokAccent.Color(dark)
 }
 
 // gradientRamp is n colors from the soft to the intense end of the section

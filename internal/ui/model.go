@@ -19,6 +19,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 type mode int
@@ -66,8 +67,15 @@ type Config struct {
 	ClaudeDir string
 	CacheFile string
 	Dark      bool
-	DryRun    bool
-	Cwd       string // directory the program was started in, for the project filter
+	// NoColor drops every foreground and background color and keeps the text
+	// attributes (bold, faint, reverse) and the status glyphs; Profile then
+	// selects no syntax highlighting.
+	NoColor bool
+	// Profile is the terminal color profile that picks the syntax highlighting
+	// formatter; the zero value means 256 colors.
+	Profile colorprofile.Profile
+	DryRun  bool
+	Cwd     string // directory the program was started in, for the project filter
 	// Paint makes the view paint its own background and text colors instead of
 	// keeping the terminal defaults.
 	Paint bool
@@ -484,7 +492,7 @@ func (m *Model) requestPreview(debounce bool) tea.Cmd {
 	m.loading = true
 	m.sec.marks = nil
 	m.layoutPreview()
-	m.setContent("\n" + mutedText(m.cfg.Dark, "Loading…"))
+	m.setContent("\n" + m.mutedText("Loading…"))
 	m.vp.GotoTop()
 	m.token++
 	if !debounce {
@@ -497,7 +505,7 @@ func (m *Model) requestPreview(debounce bool) tea.Cmd {
 func (m *Model) renderCmd(s store.Session, key string) tea.Cmd {
 	itemKey := m.itemKey(&s)
 	cached, _ := m.itemCache.get(itemKey)
-	opt := transcript.Options{Width: m.vp.Width(), Dark: m.cfg.Dark, Tools: m.tools, Exchanges: m.exchanges, Scan: m.secretsEnabled()}
+	opt := transcript.Options{Width: m.vp.Width(), Dark: m.cfg.Dark, Tools: m.tools, Exchanges: m.exchanges, Scan: m.secretsEnabled(), Profile: m.profile()}
 	more := m.loadingMore
 	path, agent := s.JSONLPath, false
 	if m.sub != nil {
@@ -520,7 +528,7 @@ func (m *Model) apply(s *store.Session, res transcript.Result) {
 	m.hidden = res.Hidden
 	body, block := res.Text, ""
 	if res.Total == 0 && body == "" {
-		body = "\n" + mutedText(m.cfg.Dark, "(no conversation messages)")
+		body = "\n" + m.mutedText("(no conversation messages)")
 		if s.Stub && m.sub == nil {
 			body = m.stubBody(s, max(m.vp.Width(), 20))
 		}

@@ -90,7 +90,8 @@ Sessions are named by full id or a unique prefix of at least 8 characters. An id
 | `--project DIR` | With `--delete` or `--redact`: only sessions of that project (directory name or working directory) |
 | `--export-dir DIR` | Where exports go (default: the launch directory) |
 | `--claude-bin PATH` | claude executable for `Enter` and `o` (default `$CLAUDE_BIN`, then `claude` in PATH) |
-| `--theme auto\|dark\|light` | Colour theme; `dark` and `light` also paint the background |
+| `--theme auto\|dark\|light` | Colour theme; `dark` and `light` also paint the background, `auto` reads `COLORFGBG` before asking the terminal |
+| `--no-color` | No colours, only text attributes (bold, reverse, faint); also on when `NO_COLOR` is set to any non-empty value |
 | `--no-secrets` | Skip the secret scan |
 | `--no-cache` | Neither read nor write the index and secrets caches |
 | `--no-anim` | No spinner animation or success flash (also the default when not on a terminal) |

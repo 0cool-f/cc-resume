@@ -8,6 +8,7 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters"
 	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // highlighter turns source text into ANSI-colored lines.
@@ -16,12 +17,26 @@ type highlighter struct {
 	fmtr  chroma.Formatter
 }
 
-func newHighlighter(dark bool) *highlighter {
+func newHighlighter(dark bool, p colorprofile.Profile) *highlighter {
 	name := "github"
 	if dark {
 		name = "monokai"
 	}
-	return &highlighter{style: ChromaStyle(name), fmtr: formatters.Get("terminal256")}
+	return &highlighter{style: ChromaStyle(name), fmtr: formatters.Get(formatterName(p))}
+}
+
+// formatterName is the chroma formatter matching the color profile: none for
+// a profile without color, and 256 colors for the zero (unknown) profile.
+func formatterName(p colorprofile.Profile) string {
+	switch p {
+	case colorprofile.TrueColor:
+		return "terminal16m"
+	case colorprofile.ANSI:
+		return "terminal16"
+	case colorprofile.NoTTY, colorprofile.ASCII:
+		return "noop"
+	}
+	return "terminal256"
 }
 
 func lexerFor(filename, language string) chroma.Lexer {

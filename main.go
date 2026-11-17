@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 
@@ -20,6 +21,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/term"
 )
 
@@ -86,6 +88,7 @@ func run() error {
 	exportDir := flag.String("export-dir", "", "directory for exported sessions (default: the launch directory)")
 	claudeBin := flag.String("claude-bin", "", "claude executable used to resume sessions (default: $CLAUDE_BIN, then claude in PATH)")
 	noAnim := flag.Bool("no-anim", false, "no spinner animation or success flash (also off when not on a terminal); progress bars stay")
+	noColorFlag := flag.Bool("no-color", false, "no colors, only text attributes (bold, reverse, faint); also on when NO_COLOR is set to any non-empty value")
 	flag.Parse()
 	if *showVersion {
 		fmt.Fprintln(stdout, "cc-resume", version)
@@ -143,16 +146,21 @@ func run() error {
 	case "light":
 		dark = false
 	case "auto":
-		dark = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
+		if d, ok := darkFromColorFGBG(os.Getenv("COLORFGBG")); ok {
+			dark = d
+		} else {
+			dark = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
+		}
 	default:
 		return fmt.Errorf("unknown theme %q", *theme)
 	}
+	noColor := noColorRequested(*noColorFlag, os.Getenv)
 	cwd, _ := os.Getwd()
 	// bg ends the background scans once the interface has quit, so their
 	// caches are saved merged instead of being cut off by the exit.
 	bg, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
-	model := ui.New(ui.Config{Context: bg, ClaudeDir: *claudeDir, CacheFile: opt.CacheFile, Secrets: !*noSecrets, SecretsCache: secretsCache(*noCache), Dark: dark, Paint: *theme != "auto", DryRun: *dry, Cwd: cwd, ExportDir: *exportDir, ClaudeBin: *claudeBin,
+	model := ui.New(ui.Config{Context: bg, ClaudeDir: *claudeDir, CacheFile: opt.CacheFile, Secrets: !*noSecrets, SecretsCache: secretsCache(*noCache), Dark: dark, Paint: *theme != "auto", NoColor: noColor, Profile: colorProfile(noColor, os.Stdout, os.Environ()), DryRun: *dry, Cwd: cwd, ExportDir: *exportDir, ClaudeBin: *claudeBin,
 		LockFile: lockPath, Unreadable: scanned.Unreadable, NoAnim: *noAnim || !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd())}, sessions)
 	// Stop signals go through the model, which finishes a running write before
 	// it quits; the program's own handler would end the process at once.
@@ -179,6 +187,36 @@ func run() error {
 		return resume(fm.Resume)
 	}
 	return nil
+}
+
+// noColorRequested reports whether colors are off: --no-color, or NO_COLOR set
+// to any non-empty value (https://no-color.org).
+func noColorRequested(flagSet bool, getenv func(string) string) bool {
+	return flagSet || getenv("NO_COLOR") != ""
+}
+
+// colorProfile is the terminal color profile of out: Ascii when colors are
+// off, else detected from the environment.
+func colorProfile(noColor bool, out io.Writer, environ []string) colorprofile.Profile {
+	if noColor {
+		return colorprofile.ASCII
+	}
+	return colorprofile.Detect(out, environ)
+}
+
+// darkFromColorFGBG reads the background of a COLORFGBG value ("fg;bg" or
+// "fg;default;bg"): palette entries 0-6 and 8 are dark, 7 and 9-15 light. ok
+// is false when the value is absent or not understood.
+func darkFromColorFGBG(v string) (dark, ok bool) {
+	parts := strings.Split(v, ";")
+	if len(parts) < 2 {
+		return false, false
+	}
+	n, err := strconv.Atoi(parts[len(parts)-1])
+	if err != nil || n < 0 || n > 15 {
+		return false, false
+	}
+	return n <= 6 || n == 8, true
 }
 
 // resume starts `claude --resume <id>` in the session's working directory:

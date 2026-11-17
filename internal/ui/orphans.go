@@ -237,11 +237,11 @@ func (m Model) showOrphan() (tea.Model, tea.Cmd) {
 	o := m.orphCurrent()
 	switch {
 	case !m.orph.loaded:
-		m.setContent(mutedText(m.cfg.Dark, "Scanning orphans…"))
+		m.setContent(m.mutedText("Scanning orphans…"))
 	case m.orph.scanErr != "":
-		m.setContent(mutedText(m.cfg.Dark, m.orph.scanErr))
+		m.setContent(m.mutedText(m.orph.scanErr))
 	case o == nil:
-		m.setContent(mutedText(m.cfg.Dark, "(nothing selected)"))
+		m.setContent(m.mutedText("(nothing selected)"))
 	default:
 		m.setContent(m.orphPreview(o))
 	}
@@ -250,7 +250,7 @@ func (m Model) showOrphan() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) orphPreview(o *store.Orphan) string {
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	w := max(m.vp.Width(), 20)
 	var b strings.Builder
 	line := func(label, val string) {

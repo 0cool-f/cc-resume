@@ -14,6 +14,7 @@ import (
 	"cc-resume/internal/store"
 	"charm.land/glamour/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // ItemKind tells what an Item shows.
@@ -92,6 +93,9 @@ type Options struct {
 	// Scan also reports which secrets and exchanges the full transcript would
 	// render masked.
 	Scan bool
+	// Profile is the terminal color profile that picks the syntax highlighting
+	// formatter; the zero value means 256 colors.
+	Profile colorprofile.Profile
 }
 
 // Result is a rendered transcript.
@@ -131,16 +135,15 @@ const maxTextChars = 12000
 // Render formats the newest opt.Exchanges exchanges of items, where an
 // exchange starts at each user prompt.
 func Render(items []Item, opt Options) Result {
-	ld := lipgloss.LightDark(opt.Dark)
 	r := &renderer{
 		width: max(opt.Width, 20),
 		tools: opt.Tools,
-		hl:    newHighlighter(opt.Dark),
-		muted: lipgloss.NewStyle().Foreground(ld(lipgloss.Color("#6b6b6b"), lipgloss.Color("#8a8a8a"))),
-		you:   lipgloss.NewStyle().Bold(true).Foreground(ld(lipgloss.Color("#005f87"), lipgloss.Color("#5fafff"))),
-		bot:   lipgloss.NewStyle().Bold(true).Foreground(ld(lipgloss.Color("#af5f00"), lipgloss.Color("#ffaf5f"))),
-		red:   ld(lipgloss.Color("#b00020"), lipgloss.Color("#ff6b6b")),
-		green: ld(lipgloss.Color("#1a7f37"), lipgloss.Color("#7ee787")),
+		hl:    newHighlighter(opt.Dark, opt.Profile),
+		muted: lipgloss.NewStyle().Foreground(TokMuted.Color(opt.Dark)),
+		you:   lipgloss.NewStyle().Bold(true).Foreground(TokAccent.Color(opt.Dark)),
+		bot:   lipgloss.NewStyle().Bold(true).Foreground(TokBot.Color(opt.Dark)),
+		red:   TokRed.Color(opt.Dark),
+		green: TokGreen.Color(opt.Dark),
 	}
 	r.dark = opt.Dark
 	r.markOn, r.markOff = markSequences(lipgloss.NewStyle().Reverse(true).Foreground(r.red))
@@ -220,7 +223,7 @@ func (r *renderer) item(it Item, lastWasTool *bool) string {
 // scanItems renders every item without Markdown styling and collects the
 // masked forms and the exchanges that contain them.
 func scanItems(items []Item, opt Options) (map[string]bool, []int) {
-	r := &renderer{width: max(opt.Width, 20), tools: opt.Tools, hl: newHighlighter(opt.Dark), plain: true}
+	r := &renderer{width: max(opt.Width, 20), tools: opt.Tools, hl: newHighlighter(opt.Dark, opt.Profile), plain: true}
 	masked := map[string]bool{}
 	var exch []int
 	ord, lastWasTool := -1, false

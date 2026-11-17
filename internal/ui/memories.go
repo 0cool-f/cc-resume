@@ -237,9 +237,9 @@ func (m Model) showMemory() (tea.Model, tea.Cmd) {
 	e := m.memCurrent()
 	switch {
 	case !m.mem.loaded:
-		m.setContent(mutedText(m.cfg.Dark, "Scanning memories…"))
+		m.setContent(m.mutedText("Scanning memories…"))
 	case e == nil:
-		m.setContent(mutedText(m.cfg.Dark, "(nothing selected)"))
+		m.setContent(m.mutedText("(nothing selected)"))
 	default:
 		m.setContent(m.memHeader(e) + m.memBody(e))
 	}
@@ -258,7 +258,7 @@ func (m Model) memBody(e *store.Memory) string {
 }
 
 func (m Model) memHeader(e *store.Memory) string {
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	w := max(m.vp.Width(), 20)
 	var b strings.Builder
 	line := func(label, val string) {

@@ -8,9 +8,11 @@ import (
 	"cc-resume/internal/datefmt"
 	"cc-resume/internal/store"
 	"cc-resume/internal/textsafe"
+	"cc-resume/internal/transcript"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -18,22 +20,54 @@ type palette struct {
 	accent, muted, text, green, red, yellow, blue, curBg lipgloss.Style
 }
 
-func newPalette(dark bool) palette {
-	ld := lipgloss.LightDark(dark)
-	fg := func(l, d string) lipgloss.Style {
-		return lipgloss.NewStyle().Foreground(ld(lipgloss.Color(l), lipgloss.Color(d)))
+func newPalette(dark bool) palette { return buildPalette(dark, false) }
+
+// buildPalette returns the styles of a theme. Without color the roles keep
+// only text attributes (bold accent and red, faint muted, a reversed cursor
+// row), so the selection stays visible.
+func buildPalette(dark, noColor bool) palette {
+	if noColor {
+		st := lipgloss.NewStyle()
+		return palette{
+			accent: st.Bold(true), muted: st.Faint(true), text: st,
+			green: st, red: st.Bold(true), yellow: st, blue: st,
+			curBg: st.Bold(true).Reverse(true),
+		}
+	}
+	fg := func(t transcript.Token) lipgloss.Style {
+		return lipgloss.NewStyle().Foreground(t.Color(dark))
 	}
 	return palette{
-		accent: fg("#005f87", "#5fafff"),
-		muted:  fg("#6b6b6b", "#8a8a8a"),
+		accent: fg(transcript.TokAccent),
+		muted:  fg(transcript.TokMuted),
 		text:   lipgloss.NewStyle(),
-		green:  fg("#1a7f37", "#7ee787"),
-		red:    fg("#b00020", "#ff6b6b"),
-		yellow: fg("#8a6d00", "#e5c07b"),
-		blue:   fg("#0550ae", "#79c0ff"),
-		curBg: lipgloss.NewStyle().Bold(true).
-			Background(ld(lipgloss.Color("#d0e4f5"), lipgloss.Color("#264f78"))),
+		green:  fg(transcript.TokGreen),
+		red:    fg(transcript.TokRed),
+		yellow: fg(transcript.TokYellow),
+		blue:   fg(transcript.TokBlue),
+		curBg:  lipgloss.NewStyle().Bold(true).Background(transcript.TokCurBg.Color(dark)),
 	}
+}
+
+// palette returns the styles of the configured theme.
+func (m Model) palette() palette { return buildPalette(m.cfg.Dark, m.cfg.NoColor) }
+
+// profile is the color profile used for syntax highlighting.
+func (m Model) profile() colorprofile.Profile {
+	if m.cfg.NoColor {
+		return colorprofile.ASCII
+	}
+	return m.cfg.Profile
+}
+
+// stripColor removes every color SGR from s and keeps the text attributes
+// (bold, faint, underline, reverse), which is what the Ascii color profile
+// does; it also covers the glamour and chroma output.
+func stripColor(s string) string {
+	var b strings.Builder
+	w := colorprofile.Writer{Forward: &b, Profile: colorprofile.ASCII}
+	_, _ = w.WriteString(s)
+	return b.String()
 }
 
 // themeColors returns the background and default text colors painted for a
@@ -46,14 +80,14 @@ func themeColors(dark bool) (bg, fg color.Color) {
 	return lipgloss.Color("#fafafa"), lipgloss.Color("#1c1c1c")
 }
 
-func mutedText(dark bool, s string) string { return newPalette(dark).muted.Render(s) }
+func (m Model) mutedText(s string) string { return m.palette().muted.Render(s) }
 
 // View implements tea.Model.
 func (m Model) View() tea.View {
 	var v tea.View
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
-	if m.cfg.Paint {
+	if m.cfg.Paint && !m.cfg.NoColor {
 		bg, fg := themeColors(m.cfg.Dark)
 		v.BackgroundColor, v.ForegroundColor = bg, fg
 	}
@@ -61,12 +95,16 @@ func (m Model) View() tea.View {
 		v.SetContent("")
 		return v
 	}
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	body, ok := m.dialogBody(p)
 	if !ok {
 		body = m.bodyView(p)
 	}
-	v.SetContent(textsafe.KeepSGR(m.tabBar(p) + "\n" + m.statusLine(p) + "\n" + body + "\n" + m.helpLine(p)))
+	out := textsafe.KeepSGR(m.tabBar(p) + "\n" + m.statusLine(p) + "\n" + body + "\n" + m.helpLine(p))
+	if m.cfg.NoColor {
+		out = stripColor(out)
+	}
+	v.SetContent(out)
 	return v
 }
 
@@ -311,7 +349,7 @@ func (m *Model) stubBody(s *store.Session, w int) string {
 	if len(parts) > 0 {
 		text += " Size comes from: " + strings.Join(parts, ", ") + "."
 	}
-	return "\n" + mutedText(m.cfg.Dark, ansi.Wrap(text, w, ""))
+	return "\n" + m.mutedText(ansi.Wrap(text, w, ""))
 }
 
 // box draws content inside a rounded border of exactly w by h cells; sc adds

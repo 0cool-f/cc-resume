@@ -36,7 +36,7 @@ func (h *harness) setDryRun() {
 // color of kind.
 func (h *harness) styledMessage(kind noticeKind) bool {
 	m := h.model()
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	st := map[noticeKind]string{noticeInfo: p.yellow.Render(m.message), noticeOK: p.green.Render(m.message), noticeErr: p.red.Render(m.message)}[kind]
 	return m.message != "" && strings.Contains(m.View().Content, st)
 }

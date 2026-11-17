@@ -126,7 +126,7 @@ func (m Model) helpOverlay(p palette) string {
 
 // helpOverflows reports whether the overlay needs scrolling.
 func (m Model) helpOverflows() bool {
-	return len(m.helpLines(newPalette(m.cfg.Dark))) > m.dialogBudget()
+	return len(m.helpLines(m.palette())) > m.dialogBudget()
 }
 
 // helpKey closes the overlay on esc, ?, q and F1, scrolls it with the
@@ -137,7 +137,7 @@ func (m Model) helpKey(key string) (tea.Model, tea.Cmd) {
 		m.mode = modeNormal
 		return m, nil
 	}
-	n := len(m.helpLines(newPalette(m.cfg.Dark)))
+	n := len(m.helpLines(m.palette()))
 	if n <= m.dialogBudget() {
 		return m, nil
 	}

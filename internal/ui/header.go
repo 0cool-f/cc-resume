@@ -68,7 +68,7 @@ func (m *Model) layoutPreview() {
 // three summary lines, all but the first dropped in a short pane, then the
 // separator.
 func (m *Model) pinnedHeader(s *store.Session, w, ph int) []string {
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	var lines []string
 	switch {
 	case m.sub != nil:
@@ -247,7 +247,7 @@ func (m *Model) findingsBlock(s *store.Session) string {
 	if !ok {
 		return ""
 	}
-	p := newPalette(m.cfg.Dark)
+	p := m.palette()
 	w := max(m.vp.Width(), 1)
 	tooLarge := ""
 	if rep.TooLarge > 0 && m.sub == nil {

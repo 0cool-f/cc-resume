@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -62,7 +63,7 @@ func TestToolDetails(t *testing.T) {
 
 func TestEditDiff(t *testing.T) {
 	t.Parallel()
-	r := &renderer{width: 80, tools: true, hl: newHighlighter(true)}
+	r := &renderer{width: 80, tools: true, hl: newHighlighter(true, colorprofile.Unknown)}
 	lines := r.details("Edit", []byte(`{"file_path":"a.go","old_string":"x := 1","new_string":"x := 2\ny := 3"}`))
 	plain := ansi.Strip(strings.Join(lines, "\n"))
 	if plain != "- x := 1\n+ x := 2\n+ y := 3" {
@@ -72,7 +73,7 @@ func TestEditDiff(t *testing.T) {
 
 func TestWriteTruncation(t *testing.T) {
 	t.Parallel()
-	r := &renderer{width: 80, tools: true, hl: newHighlighter(false)}
+	r := &renderer{width: 80, tools: true, hl: newHighlighter(false, colorprofile.Unknown)}
 	content := strings.Repeat("line\n", 100)
 	lines := r.details("Write", []byte(`{"file_path":"a.txt","content":`+quote(content)+`}`))
 	if len(lines) != maxWriteLines+1 || !strings.Contains(ansi.Strip(lines[len(lines)-1]), "70 more lines") {

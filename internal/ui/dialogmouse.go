@@ -31,7 +31,7 @@ func (m Model) dialogBody(p palette) (body string, ok bool) {
 // bodyTop and spans every rendered line, indicator lines included, at the width
 // of the widest one.
 func (m Model) dialogRect() rect {
-	body, _ := m.dialogBody(newPalette(m.cfg.Dark))
+	body, _ := m.dialogBody(m.palette())
 	lines := strings.Split(strings.TrimSuffix(body, "\n"), "\n")
 	w := 0
 	for _, l := range lines {
@@ -64,7 +64,7 @@ func (m Model) dialogWheel(dir int) (tea.Model, tea.Cmd) {
 		m.picker.cursor += dir * wheelRowStep
 		m.picker.clamp(m.picker.len(), m.pickerRows())
 	case modeHelp:
-		n := len(m.helpLines(newPalette(m.cfg.Dark)))
+		n := len(m.helpLines(m.palette()))
 		if n > m.dialogBudget() {
 			m.helpTop = m.clampDialogTop(m.helpTop+dir*wheelLineStep, n)
 		}
