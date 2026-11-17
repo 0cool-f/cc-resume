@@ -2,8 +2,8 @@
 6 of 6 · 38.0 KiB
 Keys · Sessions
 
-  ↑↓ / jk, pgup/pgdn, g/G    move (scroll when the preview has focus)
-  g / Home, G / End          preview focused: beginning (loads every exchange) / end
+  ↑↓/jk, pgup/pgdn, ctrl+u/d move (scroll when the preview has focus)
+  g / Home, G / End          first / last row (preview focused: beginning, loading every exchange / end)
   click DATE/PROJECT/SIZE    sort by the underlined header; click again to reverse
   space / a / u              select / select all shown / clear the selection
   ⏎                          resume in this terminal and quit
@@ -22,10 +22,10 @@ Keys · Sessions
   t                          toggle tool details in the preview (title shows tools on)
   S                          scope: only sessions with secrets
   n / N                      next / previous masked secret in the preview
-  x                          redact secrets in the selection, or this session (rewrites files in place)
+  x                          redact secrets in the selection, or this session (atomic: temp file, then rename)
   esc                        clear the text selection, then close the subagent view, then the whole scope (rows stay selected)
   1-4                        switch tab
-  tab                        switch focus between list and preview
+  tab / shift+tab            switch focus between list and preview
   ? / F1                     this help
   ctrl+r                     rescan: sessions, live marks, secrets, other tabs
   q / ctrl+c                 quit
@@ -37,4 +37,4 @@ Status marks (second list column)
   ○                          empty: no real user prompt, or only metadata records (stub)
   ●                          continued: superseded by a later session (L to jump)
 
-esc/?/q close
+esc/?/F1/q close

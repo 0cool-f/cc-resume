@@ -601,7 +601,7 @@ func TestHelpOpensWithQuestionMarkAndF1(t *testing.T) {
 		if h.model().mode != modeHelp {
 			t.Fatalf("%s did not open the help", key)
 		}
-		if got := h.helpRow(); !strings.Contains(got, "esc/?/q close") {
+		if got := h.helpRow(); !strings.Contains(got, "esc/?/F1/q close") {
 			t.Errorf("help line = %q", got)
 		}
 		h.press(key)
@@ -782,7 +782,7 @@ func TestSessionsOnlyKeysSayNotAvailable(t *testing.T) {
 		tab string
 	}{{"2", "Memories"}, {"3", "Orphans"}} {
 		h.press(tc.key)
-		for _, k := range []string{"enter", "o", "R", "e", "A", "L", "r", "p", "S", "t", "n", "s"} {
+		for _, k := range []string{"enter", "o", "R", "e", "A", "L", "r", "p", "S", "t", "n"} {
 			h.press(k)
 			if want := "not available on " + tc.tab; h.model().message != want || h.model().notice != noticeInfo {
 				t.Errorf("%s on %s: message %q", k, tc.tab, h.model().message)

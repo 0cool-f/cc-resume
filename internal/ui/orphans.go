@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"cc-resume/internal/datefmt"
@@ -100,6 +101,11 @@ func (m *Model) orphRecomputeKeep(keep string) {
 			m.orph.view = append(m.orph.view, i)
 		}
 	}
+	if m.orph.list.sort != sortScan {
+		sort.SliceStable(m.orph.view, func(a, b int) bool {
+			return orphBefore(m.orph.list.sort, m.orph.items[m.orph.view[a]], m.orph.items[m.orph.view[b]])
+		})
+	}
 	m.orph.list.cursor = 0
 	for i, idx := range m.orph.view {
 		if m.orph.items[idx].Key() == keep {
@@ -109,6 +115,29 @@ func (m *Model) orphRecomputeKeep(keep string) {
 	}
 	m.orph.list.top = 0
 	m.orph.list.clamp(len(m.orph.view), m.listRows())
+}
+
+// orphBefore orders two orphans by kind first, then under mode (size by
+// default); every order ends with the path.
+func orphBefore(mode listSort, x, y store.Orphan) bool {
+	if x.Kind != y.Kind {
+		return x.Kind < y.Kind
+	}
+	switch mode {
+	case sortName:
+		if a, b := strings.ToLower(x.Name), strings.ToLower(y.Name); a != b {
+			return a < b
+		}
+	case sortOtherDate:
+		if !x.ModTime.Equal(y.ModTime) {
+			return x.ModTime.After(y.ModTime)
+		}
+	default:
+		if x.Size != y.Size {
+			return x.Size > y.Size
+		}
+	}
+	return x.Path < y.Path
 }
 
 // orphGroups returns the entry count and total size per kind over items.

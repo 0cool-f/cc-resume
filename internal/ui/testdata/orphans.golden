@@ -1,6 +1,6 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 5 of 5 · 84 B   tasks 1 (3B) · teams 1 (57B) · file-history 1 (13B) · session-env 1 (4B) · projects 1 (7B)
-╭─ Orphans ────────────────────────────────────────────────╮╭─ teams/session-ffffffff ─────────────────────────────────╮
+╭─ Orphans · sort: size ───────────────────────────────────╮╭─ teams/session-ffffffff ─────────────────────────────────╮
 │  KIND         NAME               FILES   SIZE MODIFIED   ││teams/session-ffffffff                                    │
 │  tasks        session-ffffffff       1     3B 01/06 09:30││what      team of a session that no longer exists         │
 │  teams        session-ffffffff       1    57B 01/06 09:30││path      teams/session-ffffffff                          │
@@ -37,4 +37,4 @@
 │                                                          ││                                                          │
 │                                                          ││                                                          │
 ╰──────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
-↑↓/jk move · space select · a select group · c copy path · d delete · / search · tab focus · 1-4 tabs · ? help · q quit
+↑↓/jk move · space select · a select group · c copy path · s sort · d delete · / search · 1-4 tabs · ? help · q quit

@@ -33,7 +33,7 @@ Every interaction fits three independent concepts.
 - **Tab bar** (row 0): the four tabs, switched with `1`-`4` or a click. A `DRY RUN` badge sits at the right end under `--dry-run`.
 - **Context bar** (row 1), left to right: the scope chips (or the input prompt while typing), `N of M` rows with their size (live while typing), the selection with how many selected rows the scope hides (`✓ 6 selected (3.0 MiB), 2 hidden`), then the background jobs, a hint for the row under the cursor (empty, stub or continued), then the message. The jobs part is one shared spinner (a braille dot that turns only while a job runs; a static glyph under `--no-anim`) followed by the labels of the running jobs, `scanning secrets done/total`, `searching…`, `planning delete…`, `loading memories`, `loading orphans`, `loading stats` and `redacting done/total files` and `rescanning`, and a 10-cell progress bar (half-cell resolution) for the secret scan and the redaction, whose totals are known. When the bar is too narrow the hint, then the progress bar, then the job label are dropped first, then the message is shortened or dropped. Stats shows only the totals plus the job part.
 - **Panes**: Sessions, Memories and Orphans show a list and a preview, side by side from 100 columns and stacked below. Titles carry the pane name, the sort and view toggles (`tools on`). Scroll indicators sit on the borders: `▲ n` / `▼ n` for rows or lines, `+n older` for exchanges not yet loaded, a percentage in the preview; in the Sessions preview they count the scrolling transcript only, not the pinned header. The Sessions preview is a pinned header (up to three lines plus a `━` rule: `cwd · branch · session id`, `$ API est. · compactions · PR`, `agents (A) · links (L) · ⚠ secrets (n/N)`; empty lines omitted, only the first in a pane under 12 rows and for stubs, none under 8 rows) above the scrolling transcript, whose first block, when the scan found something, lists the findings (rule, masked value, count, where, `(listed only)`). Stats is one full-width pane.
-- **Help line** (last row): one variant per state, including input prompts and dialogs; keys that act on a scope or selection appear only while there is one. It never exceeds 120 cells nor the screen width: on a narrow screen the less essential keys are dropped one by one (`c copy cmd`, `o tmux`, `r filter`, `S secrets`, `/ search`, `space select` on Sessions), so `? help` and `q quit` always stay visible. `?` or `F1` opens the full overlay of the active tab (Sessions adds the status-mark legend).
+- **Help line** (last row): one variant per state, including input prompts and dialogs; keys that act on a scope or selection appear only while there is one. It never exceeds 120 cells nor the screen width: on a narrow screen the less essential keys are dropped one by one (`R rename`, `e export`, `c copy cmd`, `o tmux`, `r filter`, `S secrets`, `/ search`, `space select` on Sessions), so `? help` and `q quit` always stay visible; `n/N finding` appears only while the secret scan is enabled. `?` or `F1` opens the full overlay of the active tab (Sessions adds the status-mark legend).
 - **Wheel**: one notch moves the cursor one row in a list (Sessions, Memories, Orphans) and scrolls three lines in a preview or on the Stats page. The wheel never moves the focus.
 - **Dialogs**: in the pickers (`A`, `L`, the Stats project picker) the wheel moves the cursor one row per notch with the same scrolling and ▲/▼ indicators as the keys, a click on an entry moves the cursor to it, a second click on the same entry within 400 ms opens it like `⏎`, and a click on the filter line does nothing. In the help overlay the wheel scrolls three lines per notch when it overflows and a click inside does nothing. A click outside the rendered dialog (any row or column it does not cover) closes a picker, the help overlay, the Filter dialog and the Export dialog like `Esc`. The delete and redact confirmations and the rename prompt ignore the mouse completely, so a destructive action is never confirmed or cancelled by it.
 - **Messages**: green for success, red for errors, yellow for information. A message stays through cursor, scroll and focus keys and is cleared by any other key or by a click. After a successful delete, redaction, rename or export the green message starts in reverse video and eases back to plain green over six frames of about 170 ms; errors and information do not flash, and `--no-anim` shows the plain message at once.
@@ -85,7 +85,7 @@ Every way of narrowing the Sessions list is a criterion, shown as a chip and com
 
 `d` on Sessions, Memories or Orphans opens a dialog that lists the targets (sessions with their paths and sizes, memories with the index diff, orphans by kind), the total freed, the live sessions skipped and, under `--dry-run`, a notice. On Sessions the plan is computed in the background (`planning delete…` in the jobs part, the sessions planned in parallel): the dialog opens when it is ready, `esc` meanwhile cancels it (`delete cancelled`), and a plan that arrives after the screen moved on (another tab, another dialog, a write started) is dropped. The redaction dialog opens at once and fills in the hint about files shared with unselected sessions when its plan arrives. The title names the target: "Delete 6 selected sessions (2 not shown in the list)" or "Delete this session". Paths are shown relative to the Claude directory and, when too long, shortened from the left (`…/-tmp-demo/dddddddd-…-000000000004.jsonl`), so the end that tells the transcript from the session directory always shows.
 
-Keys that open a dialog or act on a session (`d`, `x`, `R`, `e`, `c`, `Enter`, `o`, `A`, `L`) first re-check the transcript they target (the selection for `d`, `x`, `e`, else the cursor row). A transcript that another process deleted gives the yellow message `session no longer exists`, the row (and its selection) leaves the list and nothing opens; with a selection the vanished ones are dropped, `N no longer existed` is shown and the rest goes on. The dialogs of delete, redact, rename and the memory and orphan deletes probe the write lock before they open and answer `another cc-resume is writing; try again when it is done` while another instance holds it; the lock is taken for real on confirm. Delete results count items whose targets were all gone at deletion time apart (`deleted 2 sessions, freed 1.2 MiB; 1 was already gone`; the same for memories and orphans), freeing nothing and never failing; the freed size is what this process removed. Error texts use the file base name and a short reason (`file no longer exists`, `permission denied`, `not a regular file`), no full paths. All sorts end with a tiebreak on project directory and id, and Memories, Orphans and Stats lists have a fixed order too.
+Keys that open a dialog or act on a session (`d`, `x`, `R`, `e`, `c`, `Enter`, `o`, `A`, `L`) first re-check the transcript they target (the selection for `d`, `x`, `e`, else the cursor row). A transcript that another process deleted gives the yellow message `session no longer exists`, the row (and its selection) leaves the list and nothing opens; with a selection the vanished ones are dropped, `N no longer existed` is shown and the rest goes on. The dialogs of delete, redact, rename and the memory and orphan deletes probe the write lock before they open and answer `another cc-resume is writing; try again when it is done` while another instance holds it; the lock is taken for real on confirm. Delete results count items whose targets were all gone at deletion time apart (`deleted 2 sessions, freed 1.2 MiB; 1 was already gone`; the same for memories and orphans), freeing nothing and never failing; the freed size is what this process removed. Error texts use the file base name and a short reason (`file no longer exists`, `permission denied`, `not a regular file`), no full paths. All sorts end with a tiebreak on project directory and id, and the Memories and Orphans sorts end with project directory and file, or with the path.
 
 - `y` confirms; `n` or `Esc` cancels; every other key is ignored.
 - Live sessions are skipped and checked again at removal; a session treated as live (`◐`) is skipped with the reason `treated as live, sessions/<pid>.json not checkable`. A session whose files change after the dialog opened is not deleted (`modified after the delete was planned; nothing removed, try again`), and when the live state cannot be read (`sessions/` unreadable, or a pid file of a running process that cannot be parsed) every write is refused and the message names the file. Sessions whose transcript or owned files changed less than a minute ago are still deleted, but the dialog marks them (`· modified 12 s ago`) and shows a yellow warning (`N sessions were modified less than a minute ago; make sure no claude process is still using them`); `--delete` prints the same warning and proceeds. Shared data (`file-history`, `session-env`, `tasks`, `teams`) is re-attributed from a fresh listing right before removal ; the `tasks` and `teams` entries stay when another transcript references them or a running claude process may use them (after `/clear` a process keeps the entries of its former id): the dialog says `shared data kept: tasks or teams in use by another session` and the result `shared data kept: another session uses it`. Every path is checked against the Claude directory when the plan is made and again at removal. A copy of an id that exists in several projects is selected, planned and deleted per copy (project directory and id).
@@ -115,7 +115,7 @@ The preview loads only the most recent exchanges; the top border counts the olde
 
 ### 3.11 Memories and Orphans
 
-They follow the same model: `/` search, `space`/`a`/`u` selection, `d` delete with a dialog, `Esc` clears the search, `g`/`G` and the arrows move or scroll. Keys that only make sense on Sessions answer `not available on Memories` (or `Orphans`). Memories lists each project's memory files plus its `MEMORY.md` index and counts files missing from the index and broken index rows; Orphans groups directories whose session no longer exists by kind, leaves out entries changed in the last 10 minutes (the context bar says `N recent, skipped`) and teams whose `config.json` names an existing lead session. When `projects/` cannot be read, or holds no transcript while candidates exist, Orphans lists nothing and shows `cannot read projects/: orphans not computed`. A Memories delete removes a file only while it is still the planned one (regular, same device and inode). A Memories delete whose `MEMORY.md` is a symlink, or changed while the rewrite was prepared, reports an error and keeps both the index and the files. Orphans also lists kind `temp`: the `.cc-resume-redact-*` temporary files an interrupted redaction left in project, `subagents/`, `tool-results/` and `file-history/` directories, one row per file with a red `may contain cleartext secrets` note, deleted like the other orphans.
+They follow the same model: `/` search, `space`/`a`/`u` selection, `d` delete with a dialog, `Esc` clears the search, `g`/`G` and the arrows move or scroll. `s` cycles the order (Memories: project, name, size, date; Orphans: size, name, date within each kind, which stay grouped; the pane title shows it). Keys that only make sense on Sessions answer `not available on Memories` (or `Orphans`). Memories lists each project's memory files plus its `MEMORY.md` index and counts files missing from the index and broken index rows; Orphans groups directories whose session no longer exists by kind, leaves out entries changed in the last 10 minutes (the context bar says `N recent, skipped`) and teams whose `config.json` names an existing lead session. When `projects/` cannot be read, or holds no transcript while candidates exist, Orphans lists nothing and shows `cannot read projects/: orphans not computed`. A Memories delete removes a file only while it is still the planned one (regular, same device and inode). A Memories delete whose `MEMORY.md` is a symlink, or changed while the rewrite was prepared, reports an error and keeps both the index and the files. Orphans also lists kind `temp`: the `.cc-resume-redact-*` temporary files an interrupted redaction left in project, `subagents/`, `tool-results/` and `file-history/` directories, one row per file with a red `may contain cleartext secrets` note, deleted like the other orphans.
 
 ### 3.12 Stats
 
@@ -173,14 +173,14 @@ A tick chain re-reads `sessions/*.json` every 3 seconds (`store.LiveSessions`, a
 
 ## 4. Key map
 
-Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `Ctrl+R` full rescan (section 3.17), `Tab` switch list/preview focus (a no-op on Stats).
+Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `Ctrl+R` full rescan (section 3.17), `Tab` / `Shift+Tab` switch list/preview focus (a no-op on Stats).
 
 ### Sessions
 
 | Key | Action |
 | --- | --- |
-| `↑↓` / `jk`, `PgUp`/`PgDn`, `g`/`G` | Move; scroll when the preview has focus |
-| `g` / `Home`, `G` / `End` (preview) | Beginning (loads every exchange) / end |
+| `↑↓` / `jk`, `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Move; scroll when the preview has focus |
+| `g` / `Home`, `G` / `End` | First / last row (preview focused: beginning, loading every exchange / end) |
 | Click `DATE`, `PROJECT`, `SIZE` | Sort by that column; click again to reverse |
 | `space` / `a` / `u` | Select / select all shown / clear the selection |
 | `Enter` | Resume here and quit |
@@ -206,12 +206,13 @@ Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `
 
 | Key | Action |
 | --- | --- |
-| `↑↓` / `jk`, `PgUp`/`PgDn`, `g`/`G` | Move |
-| `g` / `Home`, `G` / `End` (preview) | Top / bottom |
+| `↑↓` / `jk`, `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Move |
+| `g` / `Home`, `G` / `End` | First / last row (preview focused: top / bottom) |
 | `space` / `a` / `u` | Select / select all shown / clear the selection |
 | `/` | Search |
 | `d` | Delete the selection, or the cursor memory |
 | `c` | Copy the path of the memory file |
+| `s` | Cycle sort: project, name, size, date |
 | Drag, double click, triple click (preview) | Select and copy text, a word, a line (3.16) |
 | `Esc` | Clear the text selection, then the search |
 
@@ -219,12 +220,13 @@ Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `
 
 | Key | Action |
 | --- | --- |
-| `↑↓` / `jk`, `PgUp`/`PgDn`, `g`/`G` | Move |
-| `g` / `Home`, `G` / `End` (preview) | Top / bottom |
+| `↑↓` / `jk`, `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Move |
+| `g` / `Home`, `G` / `End` | First / last row (preview focused: top / bottom) |
 | `space` / `a` / `u` | Select / select the cursor group / clear the selection |
 | `/` | Search |
 | `d` | Delete the selection, or the cursor orphan |
 | `c` | Copy the path of the orphan |
+| `s` | Cycle sort within each kind: size, name, date |
 | Drag, double click, triple click (preview) | Select and copy text, a word, a line (3.16) |
 | `Esc` | Clear the text selection, then the search |
 
@@ -232,7 +234,7 @@ Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `
 
 | Key | Action |
 | --- | --- |
-| `↑↓` / `jk`, `PgUp`/`PgDn`, `g`/`G`, wheel | Scroll the page |
+| `↑↓` / `jk`, `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, `g`/`G`, wheel | Scroll the page |
 | `p` / `Enter` | Project picker |
 | Click an underlined project | Open it in Sessions |
 | `s` | Cycle project sort (size, cost, sessions) |
@@ -250,4 +252,4 @@ Common to every tab: `1`-`4` switch tab, `?` / `F1` help, `q` / `Ctrl+C` quit, `
 | Export | `↑↓` move, `space` or `←→` change, `Enter` export, `Esc` cancel |
 | Subagent / link picker | `↑↓` move, `Enter` select, `Esc` cancel; `q` quits |
 | Project picker | type to filter, `↑↓` move, `Enter` open, `Esc` cancel |
-| Help overlay | `↑↓`, `PgUp`/`PgDn`, `g`/`G` scroll; `Esc`, `?`, `q`, `F1` close |
+| Help overlay | `↑↓`, `PgUp`/`PgDn`, `g`/`G` scroll; `Esc`, `?`, `F1`, `q` close |

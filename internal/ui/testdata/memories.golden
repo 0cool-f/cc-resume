@@ -1,6 +1,6 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 10 of 10 · 1.3 KiB   2 not in index   2 broken index rows
-╭─ Memories ───────────────────────────────────────────────────────────╮╭─ feedback_testing.md ────────────────────────╮
+╭─ Memories · sort: project ───────────────────────────────────────────╮╭─ feedback_testing.md ────────────────────────╮
 │  PROJECT     NAME              TYPE      IDX MODIFIED    DESCRIPTION ││feedback-testing                              │
 │  …tent/table MEMORY.md         index      -  01/06 09:30 3 index rows││path      …tmp-demo/memory/feedback_testing.md│
 │  …tent/table alpha             project   yes 01/06 09:30 First table…││project   /tmp/other                          │
@@ -37,4 +37,4 @@
 │                                                                      ││                                              │
 │                                                                      ││                                              │
 ╰──────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────╯
-↑↓/jk move · space select · a all · c copy path · d delete · / search · tab focus · 1-4 tabs · ? help · q quit
+↑↓/jk move · space select · a all · c copy path · s sort · d delete · / search · tab focus · 1-4 tabs · ? help · q quit

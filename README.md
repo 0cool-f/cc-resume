@@ -7,9 +7,9 @@ Fast TUI to browse, resume, export and clean up Claude Code sessions, with in-pl
 6 of 6 · 3.7 KiB
 ╭─ Sessions · sort: date ────────────────────────────────╮╭─ Terraform state migration to S3 ────────────────────────────────────╮
 │         DATE ▼      TITLE                   MSGS   SIZE││/home/me/src/infra · b2c3d4e5-0000-4000-8000-000000000002             │
-│         20/10 10:12 Fix flaky invoice expo…    4   1.2K││⚠ 1 secret: aws-access-key-id×1 (n/N)                                 │
-│    ⚠ 1  19/10 09:12 Terraform state migrat…    2   674B││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
-│         17/10 09:12 Add retry with backoff…    2   629B││⚠ Secrets in this session: 1                                          │
+│         20/10 10:12 Fix flaky invoice expo…    4   1.2K││⚠ 1 secret: aws-access-key-id×1 (n/N)                                │
+│    ⚠ 1 19/10 09:12 Terraform state migrat…    2   674B││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│         17/10 09:12 Add retry with backoff…    2   629B││⚠ Secrets in this session: 1                                         │
 │         14/10 09:12 Dark mode for the docs…    2   614B││n/N jump: 1 · listed only: 0 (thinking, tool results, subagents)      │
 │         09/10 09:12 Rotate the CI deploy k…    2   583B││  aws-access-key-id  AKIA…F9  ×1  main                                │
 │  ○      03/10 18:00 (untitled)                 0    72B││                                                                      │

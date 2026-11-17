@@ -247,7 +247,7 @@ func scanItems(items []Item, opt Options) (map[string]bool, []int) {
 func (r *renderer) markdown(s string) string {
 	s = safe(s)
 	if len(s) > maxTextChars {
-		s = strings.ToValidUTF8(s[:maxTextChars], "") + "\n\n… (truncated)"
+		s = strings.ToValidUTF8(s[:maxTextChars], "") + "\n\n… (truncated, export shows the full text)"
 	}
 	if r.plain {
 		return s

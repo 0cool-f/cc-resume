@@ -37,4 +37,4 @@
 │                                                    ││                                                                │
 │                                                    ││                                                                │
 ╰────────────────────────────────────────────────────╯╰────────────────────────────────────────────────────────────────╯
-⏎ resume · o tmux · c copy cmd · space select · d delete · / search · r filter · ? help · q quit
+⏎ resume · o tmux · c copy cmd · space select · d delete · / search · r filter · e export · R rename · ? help · q quit

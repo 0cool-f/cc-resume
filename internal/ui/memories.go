@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"cc-resume/internal/datefmt"
@@ -78,6 +79,11 @@ func (m *Model) memRecomputeKeep(keep string) {
 			m.mem.view = append(m.mem.view, i)
 		}
 	}
+	if m.mem.list.sort != sortScan {
+		sort.SliceStable(m.mem.view, func(a, b int) bool {
+			return memBefore(m.mem.list.sort, m.mem.items[m.mem.view[a]], m.mem.items[m.mem.view[b]])
+		})
+	}
 	m.mem.list.cursor = 0
 	for i, idx := range m.mem.view {
 		if m.mem.items[idx].Key() == keep {
@@ -87,6 +93,32 @@ func (m *Model) memRecomputeKeep(keep string) {
 	}
 	m.mem.list.top = 0
 	m.mem.list.clamp(len(m.mem.view), m.listRows())
+}
+
+// memBefore orders two memories under mode; every order ends with project
+// directory, file name and key so equal rows keep a fixed position.
+func memBefore(mode listSort, x, y store.Memory) bool {
+	switch mode {
+	case sortName:
+		if a, b := strings.ToLower(x.Name), strings.ToLower(y.Name); a != b {
+			return a < b
+		}
+	case sortOtherSize:
+		if x.Size != y.Size {
+			return x.Size > y.Size
+		}
+	case sortOtherDate:
+		if !x.ModTime.Equal(y.ModTime) {
+			return x.ModTime.After(y.ModTime)
+		}
+	}
+	if x.ProjectDir != y.ProjectDir {
+		return x.ProjectDir < y.ProjectDir
+	}
+	if x.File != y.File {
+		return x.File < y.File
+	}
+	return x.Key() < y.Key()
 }
 
 // memCounts returns the number of unindexed files and broken index rows.

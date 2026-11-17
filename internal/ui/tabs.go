@@ -30,9 +30,39 @@ type listState struct {
 	window
 	query    string
 	selected map[string]bool
+	sort     listSort // row order of Memories and Orphans; Sessions keeps its own
 }
 
 func newListState() listState { return listState{selected: map[string]bool{}} }
+
+// listSort is the row order of the Memories and Orphans lists; the zero value
+// is the order the scan produced.
+type listSort int
+
+const (
+	sortScan listSort = iota
+	sortName
+	sortOtherSize
+	sortOtherDate
+	listSortCount
+)
+
+// label names the order in the pane title; the scan order is project for
+// memories and size for orphans, which are grouped by kind first.
+func (s listSort) label(t tab) string {
+	switch s {
+	case sortName:
+		return "name"
+	case sortOtherSize:
+		return "size"
+	case sortOtherDate:
+		return "date"
+	}
+	if t == tabMemories {
+		return "project"
+	}
+	return "size"
+}
 
 // tabSpans returns the [start, end) screen columns of each tab label.
 func tabSpans() [tabCount][2]int {
@@ -142,7 +172,7 @@ func (m *Model) otherRecompute() {
 }
 
 // sessionsOnlyKeys act on sessions; the other lists answer them with a message.
-const sessionsOnlyKeys = "enter o R e A L r p S t n N s x"
+const sessionsOnlyKeys = "enter o R e A L r p S t n N x"
 
 // otherKey handles a key in normal mode on the memories and orphans tabs.
 func (m Model) otherKey(msg tea.KeyPressMsg, key string) (tea.Model, tea.Cmd) {
@@ -172,6 +202,14 @@ func (m Model) otherKey(msg tea.KeyPressMsg, key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "c":
 		return m.copyCurrent()
+	case "s":
+		ls.sort = (ls.sort + 1) % listSortCount
+		if m.tab == tabOrphans && ls.sort == sortOtherSize {
+			// The scan order of orphans is already by size.
+			ls.sort++
+		}
+		m.otherRecompute()
+		return m.preview(false)
 	}
 	if strings.Contains(" "+sessionsOnlyKeys+" ", " "+key+" ") {
 		m.info("not available on " + tabNames[m.tab])
@@ -354,9 +392,9 @@ func (m Model) tabListLines(p palette, w, h int) []string {
 func (m Model) tabListTitle() string {
 	switch m.tab {
 	case tabMemories:
-		return " Memories "
+		return " Memories · sort: " + m.mem.list.sort.label(tabMemories) + " "
 	case tabOrphans:
-		return " Orphans "
+		return " Orphans · sort: " + m.orph.list.sort.label(tabOrphans) + " "
 	}
 	return m.listTitle()
 }
