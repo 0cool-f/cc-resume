@@ -687,3 +687,16 @@ func (h *harness) feed(msg tea.Msg) {
 	m, _ := h.m.Update(msg)
 	h.m = m
 }
+
+func TestNoMouseView(t *testing.T) {
+	t.Parallel()
+	dir := copyFixtures(t)
+	sessions, err := store.Scan(store.Options{ClaudeDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := New(Config{ClaudeDir: dir, Dark: true, NoMouse: true, StaticCursor: true, NoAnim: true}, sessions)
+	if v := m.View(); v.MouseMode != tea.MouseModeNone {
+		t.Errorf("mouse mode with NoMouse = %v, want none", v.MouseMode)
+	}
+}

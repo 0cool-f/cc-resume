@@ -86,7 +86,9 @@ func (m Model) mutedText(s string) string { return m.palette().muted.Render(s) }
 func (m Model) View() tea.View {
 	var v tea.View
 	v.AltScreen = true
-	v.MouseMode = tea.MouseModeCellMotion
+	if !m.cfg.NoMouse {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	if m.cfg.Paint && !m.cfg.NoColor {
 		bg, fg := themeColors(m.cfg.Dark)
 		v.BackgroundColor, v.ForegroundColor = bg, fg

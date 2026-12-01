@@ -80,6 +80,8 @@ cc-resume --redact <id>... --dry-run      # show what redaction would change
 cc-resume --redact <id>... --yes          # redact, without a prompt
 ```
 
+When stdout is not a terminal (`cc-resume | less`) and no mode flag is given, cc-resume prints the same table as `--list` instead of starting the interface; `--delete` and `--redact` never need a terminal. Exit codes: `0` success, `1` error (including a `--delete` or `--redact` stopped part-way), `2` bad flags, `130` stopped by Ctrl+C (`143` for SIGTERM, `129` for SIGHUP).
+
 Sessions are named by full id or a unique prefix of at least 8 characters. An id that exists in two project directories must be narrowed with `--project <dir>` or given as `<projectdir>/<id>` (project directory names start with `-`, so put `--` before such arguments: `cc-resume --delete --dry-run -- -home-me-x/<id>`).
 
 | Flag | Meaning |
@@ -91,7 +93,8 @@ Sessions are named by full id or a unique prefix of at least 8 characters. An id
 | `--export-dir DIR` | Where exports go (default: the launch directory) |
 | `--claude-bin PATH` | claude executable for `Enter` and `o` (default `$CLAUDE_BIN`, then `claude` in PATH) |
 | `--theme auto\|dark\|light` | Colour theme; `dark` and `light` also paint the background, `auto` reads `COLORFGBG` before asking the terminal |
-| `--no-color` | No colours, only text attributes (bold, reverse, faint); also on when `NO_COLOR` is set to any non-empty value |
+| `--no-color` | No colours, only text attributes (bold, reverse, faint); also on when `NO_COLOR` is set to any non-empty value or `CLICOLOR` is `0` |
+| `--no-mouse` | No mouse capture, so the terminal's own text selection works |
 | `--no-secrets` | Skip the secret scan |
 | `--no-cache` | Neither read nor write the index and secrets caches |
 | `--no-anim` | No spinner animation or success flash (also the default when not on a terminal) |

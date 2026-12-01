@@ -22,6 +22,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/term"
 )
 
@@ -46,6 +47,48 @@ func lockFile(claudeDir string) string {
 // errStopSignal is the cause of a CLI write stopped by a signal.
 var errStopSignal = errors.New("stop signal received")
 
+// stopCause is errStopSignal carrying the signal that stopped the write.
+type stopCause struct{ sig os.Signal }
+
+func (stopCause) Error() string          { return errStopSignal.Error() }
+func (c stopCause) Is(target error) bool { return target == errStopSignal }
+
+// exitError is an error that ends the process with a specific exit code.
+type exitError struct {
+	err  error
+	code int
+}
+
+func (e *exitError) Error() string { return e.err.Error() }
+func (e *exitError) Unwrap() error { return e.err }
+
+// exitCode is the process exit code for err: the code of an exitError, else 1.
+func exitCode(err error) int {
+	var ee *exitError
+	if errors.As(err, &ee) {
+		return ee.code
+	}
+	return 1
+}
+
+// stopExit marks err, the failure of a write that ctx may have stopped, with
+// the conventional 128+signal exit code when a signal caused it.
+func stopExit(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	cause := context.Cause(ctx)
+	if cause == nil || !errors.Is(cause, errStopSignal) {
+		return err
+	}
+	code := 130
+	var c stopCause
+	if errors.As(cause, &c) {
+		code = signalExitCode(c.sig)
+	}
+	return &exitError{err: err, code: code}
+}
+
 // trapStop returns a context that is cancelled by the first signal of
 // stopSignals; while it is installed the signals no longer end the process,
 // so --delete and --redact finish the current file and then return. release
@@ -55,8 +98,8 @@ func trapStop() (ctx context.Context, release func()) {
 	ch := make(chan os.Signal, 1)
 	signal.Notify(ch, stopSignals...)
 	go func() {
-		for range ch {
-			cancel(errStopSignal)
+		for sig := range ch {
+			cancel(stopCause{sig})
 		}
 	}()
 	return ctx, func() {
@@ -69,8 +112,48 @@ func trapStop() (ctx context.Context, release func()) {
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "cc-resume:", textsafe.OneLine(store.ShortErr(err)))
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
+}
+
+// usage prints the description, examples and flags of fs to its output.
+func usage(fs *flag.FlagSet) {
+	fmt.Fprint(fs.Output(), `cc-resume browses, resumes, redacts and permanently deletes Claude Code sessions.
+
+Usage: cc-resume [flags] [session-id...]
+
+Examples:
+  cc-resume                                       open the session browser
+  cc-resume --list                                print the session table and exit
+  cc-resume --delete --dry-run <id>               show what deleting a session would remove
+  cc-resume --delete --yes --project <dir> <id>   delete a session of one project
+  cc-resume --redact --dry-run <id>               show what redaction would change
+  cc-resume --claude-dir <dir>                    use another Claude data directory
+
+Without a terminal on stdout, cc-resume prints the table like --list.
+Exit codes: 0 success, 1 error, 2 bad flags, 130 stopped by interrupt.
+
+Flags:
+`)
+	fs.PrintDefaults()
+}
+
+// startMode is what cc-resume does when neither --delete nor --redact is given.
+type startMode int
+
+const (
+	modeTUI startMode = iota
+	modeList
+)
+
+// startupMode picks the table over the interface when --list is given or
+// stdout is not a terminal. Bubble Tea reads keys from /dev/tty when stdin is
+// not a terminal, so only stdout decides.
+func startupMode(list, stdoutTTY bool) startMode {
+	if list || !stdoutTTY {
+		return modeList
+	}
+	return modeTUI
 }
 
 func run() error {
@@ -88,7 +171,9 @@ func run() error {
 	exportDir := flag.String("export-dir", "", "directory for exported sessions (default: the launch directory)")
 	claudeBin := flag.String("claude-bin", "", "claude executable used to resume sessions (default: $CLAUDE_BIN, then claude in PATH)")
 	noAnim := flag.Bool("no-anim", false, "no spinner animation or success flash (also off when not on a terminal); progress bars stay")
-	noColorFlag := flag.Bool("no-color", false, "no colors, only text attributes (bold, reverse, faint); also on when NO_COLOR is set to any non-empty value")
+	noColorFlag := flag.Bool("no-color", false, "no colors, only text attributes (bold, reverse, faint); also on when NO_COLOR is set to any non-empty value or CLICOLOR is 0")
+	noMouse := flag.Bool("no-mouse", false, "no mouse capture, so the terminal's own text selection works")
+	flag.Usage = func() { usage(flag.CommandLine) }
 	flag.Parse()
 	if *showVersion {
 		fmt.Fprintln(stdout, "cc-resume", version)
@@ -115,7 +200,8 @@ func run() error {
 	}
 	sessions := scanned.Sessions
 
-	if *list && !*noSecrets {
+	table := !*del && !*redact && startupMode(*list, term.IsTerminal(os.Stdout.Fd())) == modeList
+	if table && !*noSecrets {
 		store.ScanSecrets(context.Background(), sessions, store.SecretOptions{CacheFile: secretsCache(*noCache)}, func(e store.SecretEvent) {
 			for i := range sessions {
 				if sessions[i].Key() == e.Key {
@@ -125,7 +211,7 @@ func run() error {
 		})
 	}
 	switch {
-	case *list:
+	case table:
 		printList(sessions)
 		return nil
 	case *del && *redact:
@@ -133,11 +219,11 @@ func run() error {
 	case *del:
 		ctx, release := trapStop()
 		defer release()
-		return deleteCLI(ctx, *claudeDir, sessions, flag.Args(), *project, *dry, *yes)
+		return stopExit(ctx, deleteCLI(ctx, *claudeDir, sessions, flag.Args(), *project, *dry, *yes))
 	case *redact:
 		ctx, release := trapStop()
 		defer release()
-		return redactCLI(ctx, *claudeDir, sessions, flag.Args(), *project, *dry, *yes, opt.CacheFile, secretsCache(*noCache))
+		return stopExit(ctx, redactCLI(ctx, *claudeDir, sessions, flag.Args(), *project, *dry, *yes, opt.CacheFile, secretsCache(*noCache)))
 	}
 
 	dark := true
@@ -160,7 +246,7 @@ func run() error {
 	// caches are saved merged instead of being cut off by the exit.
 	bg, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
-	model := ui.New(ui.Config{Context: bg, ClaudeDir: *claudeDir, CacheFile: opt.CacheFile, Secrets: !*noSecrets, SecretsCache: secretsCache(*noCache), Dark: dark, Paint: *theme != "auto", NoColor: noColor, Profile: colorProfile(noColor, os.Stdout, os.Environ()), DryRun: *dry, Cwd: cwd, ExportDir: *exportDir, ClaudeBin: *claudeBin,
+	model := ui.New(ui.Config{Context: bg, ClaudeDir: *claudeDir, CacheFile: opt.CacheFile, Secrets: !*noSecrets, SecretsCache: secretsCache(*noCache), Dark: dark, Paint: *theme != "auto", NoColor: noColor, NoMouse: *noMouse, Profile: colorProfile(noColor, os.Stdout, os.Environ()), DryRun: *dry, Cwd: cwd, ExportDir: *exportDir, ClaudeBin: *claudeBin,
 		LockFile: lockPath, Unreadable: scanned.Unreadable, NoAnim: *noAnim || !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd())}, sessions)
 	// Stop signals go through the model, which finishes a running write before
 	// it quits; the program's own handler would end the process at once.
@@ -189,10 +275,11 @@ func run() error {
 	return nil
 }
 
-// noColorRequested reports whether colors are off: --no-color, or NO_COLOR set
-// to any non-empty value (https://no-color.org).
+// noColorRequested reports whether colors are off: --no-color, NO_COLOR set to
+// any non-empty value (https://no-color.org) or CLICOLOR set to 0
+// (https://bixense.com/clicolors).
 func noColorRequested(flagSet bool, getenv func(string) string) bool {
-	return flagSet || getenv("NO_COLOR") != ""
+	return flagSet || getenv("NO_COLOR") != "" || getenv("CLICOLOR") == "0"
 }
 
 // colorProfile is the terminal color profile of out: Ascii when colors are
@@ -234,14 +321,19 @@ func printList(sessions []store.Session) {
 		if st := s.Status(); st != store.StatusNormal {
 			status = st.String()
 		}
-		title := s.Title
-		if r := []rune(title); len(r) > 80 {
-			title = string(r[:79]) + "…"
-		}
+		title := listTitle(s.Title)
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\n", textsafe.OneLine(s.ID), status, ui.FormatTime(s.LastActive),
-			s.Messages, ui.HumanSize(s.Bytes), secretCell(s.Secrets), textsafe.OneLine(ui.TildePath(s.Cwd)), textsafe.OneLine(title))
+			s.Messages, ui.HumanSize(s.Bytes), secretCell(s.Secrets), textsafe.OneLine(ui.TildePath(s.Cwd)), title)
 	}
 	_ = tw.Flush() // stdout errors surface when the process exits
+}
+
+// listTitleWidth is the width in terminal cells of the title column of --list.
+const listTitleWidth = 80
+
+// listTitle is title on one line, cut to listTitleWidth cells with an ellipsis.
+func listTitle(title string) string {
+	return ansi.Truncate(textsafe.OneLine(title), listTitleWidth, "…")
 }
 
 func deleteCLI(ctx context.Context, claudeDir string, sessions []store.Session, args []string, project string, dry, yes bool) error {

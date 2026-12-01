@@ -71,6 +71,9 @@ type Config struct {
 	// attributes (bold, faint, reverse) and the status glyphs; Profile then
 	// selects no syntax highlighting.
 	NoColor bool
+	// NoMouse leaves mouse capture off, so the terminal's own text selection
+	// works.
+	NoMouse bool
 	// Profile is the terminal color profile that picks the syntax highlighting
 	// formatter; the zero value means 256 colors.
 	Profile colorprofile.Profile
