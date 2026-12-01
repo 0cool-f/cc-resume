@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -73,7 +74,7 @@ func newStatusHarness(t *testing.T, w int) *harness {
 func rowOf(t *testing.T, scr, text string) string {
 	t.Helper()
 	for l := range strings.SplitSeq(scr, "\n") {
-		if !strings.HasPrefix(l, "╭") && strings.Contains(l, text) {
+		if !strings.HasPrefix(l, "╭") && !strings.HasPrefix(l, "┏") && strings.Contains(l, text) {
 			return l
 		}
 	}
@@ -95,7 +96,7 @@ func TestStatusMarkersAndPriority(t *testing.T) {
 		{"clean prompt", " "},
 	} {
 		row := rowOf(t, scr, c.title)
-		if !strings.Contains(row, "│  "+c.glyph+" ") {
+		if !strings.Contains(row, "┃  "+c.glyph+" ") && !strings.Contains(row, "│  "+c.glyph+" ") {
 			t.Errorf("%s: row %q lacks glyph %q", c.title, row, c.glyph)
 		}
 	}
@@ -310,8 +311,8 @@ func TestSortIndicatorKeepsAlignment(t *testing.T) {
 			}
 			for rev := range 2 {
 				hdr, row := listLines(h)
-				hw := ansi.StringWidth(strings.TrimRight(strings.Split(hdr, "│")[1], " "))
-				rw := ansi.StringWidth(strings.TrimRight(strings.Split(row, "│")[1], " "))
+				hw := ansi.StringWidth(strings.TrimRight(regexp.MustCompile("[│┃]").Split(hdr, -1)[1], " "))
+				rw := ansi.StringWidth(strings.TrimRight(regexp.MustCompile("[│┃]").Split(row, -1)[1], " "))
 				if hw != rw || !strings.Contains(hdr, h.model().sortArrow(sortMode(mode))) {
 					t.Errorf("w=%d mode=%d rev=%d: header ends at %d, rows at %d\n%s\n%s", w, mode, rev, hw, rw, hdr, row)
 				}

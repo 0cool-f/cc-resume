@@ -19,6 +19,7 @@ func (m Model) helpSections() (string, []helpEntry) {
 		{"tab / shift+tab", "switch focus between list and preview"},
 		{"? / F1", "this help"},
 		{"ctrl+r", "rescan: sessions, live marks, secrets, other tabs"},
+		{"ctrl+z", "suspend to the shell, fg resumes (not on Windows, not during a write)"},
 		{"q / ctrl+c", "quit"},
 	}
 	switch m.tab {
@@ -57,6 +58,7 @@ func (m Model) helpSections() (string, []helpEntry) {
 			{"1-4", "switch tab"},
 			{"? / F1", "this help"},
 			{"ctrl+r", "rescan: sessions, live marks, secrets, other tabs"},
+			{"ctrl+z", "suspend to the shell, fg resumes (not on Windows, not during a write)"},
 			{"q / ctrl+c", "quit"},
 		}
 	}
@@ -98,7 +100,7 @@ func (m Model) helpLines(p palette) []string {
 	name, entries := m.helpSections()
 	lines := []string{p.accent.Bold(true).Render("Keys · " + name), ""}
 	for _, e := range entries {
-		lines = append(lines, "  "+p.accent.Render(fit(e.keys, 26, false))+" "+e.what)
+		lines = append(lines, m.helpRow(p.accent.Render(fit(e.keys, 26, false)), e.what)...)
 	}
 	if m.tab == tabSessions {
 		lines = append(lines, "", p.accent.Bold(true).Render("Status marks (second list column)"), "")
@@ -112,10 +114,28 @@ func (m Model) helpLines(p palette) []string {
 			{store.StatusContinued, "continued: superseded by a later session (L to jump)"},
 		} {
 			g, st := p.statusMark(l.st)
-			lines = append(lines, "  "+st.Render(fit(g, 26, false))+" "+l.what)
+			lines = append(lines, m.helpRow(st.Render(fit(g, 26, false)), l.what)...)
 		}
 	}
 	return lines
+}
+
+// helpRowIndent is the width of the indent and the key column of a help row.
+const helpRowIndent = 2 + 26 + 1
+
+// helpRow is one help row, its description wrapped under the key column when
+// the window is too narrow for it.
+func (m Model) helpRow(keys, what string) []string {
+	rows := strings.Split(ansi.Wrap(what, max(m.width-helpRowIndent, 10), ""), "\n")
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		lead := strings.Repeat(" ", helpRowIndent)
+		if i == 0 {
+			lead = "  " + keys + " "
+		}
+		out[i] = lead + r
+	}
+	return out
 }
 
 // helpOverlay renders the help overlay, scrolled by helpTop when it is taller

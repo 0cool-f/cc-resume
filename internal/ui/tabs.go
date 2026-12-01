@@ -330,6 +330,16 @@ func (m Model) otherInputKey(msg tea.KeyPressMsg, key string) (tea.Model, tea.Cm
 	case "tab":
 		return m, nil
 	}
+	return m.otherEdit(msg)
+}
+
+// otherEdit feeds an edit of the memories or orphans prompt to the input and
+// filters the list as the text changes.
+func (m Model) otherEdit(msg tea.Msg) (tea.Model, tea.Cmd) {
+	ls, _ := m.otherList()
+	if ls == nil {
+		return m, nil
+	}
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	ls.query = m.input.Value()

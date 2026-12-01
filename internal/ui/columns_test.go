@@ -34,6 +34,7 @@ func listLines(h *harness) (header, row string) {
 func TestSessionsHeaderAlignsWithRows(t *testing.T) {
 	t.Parallel()
 	dateRe := regexp.MustCompile(`\d\d/\d\d (\d\d:\d\d|\d{4})`)
+	borderRe := regexp.MustCompile("[│┃]")
 	for _, w := range []int{140, 120, 80, 60} {
 		h := newHarness(t, copyFixtures(t), w, 40)
 		hdr, row := listLines(h)
@@ -44,7 +45,7 @@ func TestSessionsHeaderAlignsWithRows(t *testing.T) {
 		if got, want := runeCol(hdr, "DATE"), ansi.StringWidth(row[:loc[0]]); got != want {
 			t.Errorf("w=%d: DATE at %d, date column at %d\n%s\n%s", w, got, want, hdr, row)
 		}
-		if got, want := ansi.StringWidth(strings.TrimRight(strings.Split(hdr, "│")[1], " ")), ansi.StringWidth(strings.TrimRight(strings.Split(row, "│")[1], " ")); got != want {
+		if got, want := ansi.StringWidth(strings.TrimRight(borderRe.Split(hdr, -1)[1], " ")), ansi.StringWidth(strings.TrimRight(borderRe.Split(row, -1)[1], " ")); got != want {
 			t.Errorf("w=%d: SIZE ends at %d, size column at %d\n%s\n%s", w, got, want, hdr, row)
 		}
 	}

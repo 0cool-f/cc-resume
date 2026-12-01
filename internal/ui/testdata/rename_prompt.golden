@@ -1,40 +1,40 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 rename: parent question 0                                                                                                                
-╭─ Sessions · sort: date ─────────────────────────────────────╮╭─ parent question 0 ──────────────────────────────────────────────── ▲ 48 ─╮
-│         DATE ▼      PROJECT      TITLE           MSGS   SIZE││/work/demo · 77777777-0000-4000-8000-000000000007                          │
-│    ⚠ 3  01/06 13:19 /tmp/long    long question 0  200    28K││2 agents (A) · 2 links (L) · ⚠ 2 secrets (n/N)                             │
-│  ● ⚠ 2  01/06 10:13 /work/demo   parent questio…   24   4.9K││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
-│         01/04 10:00 /tmp/other   File title wins    1   443B││▌ You                                                                      │
-│         01/03 10:00 /tmp/demo    Untitled sessi…    1   580B││  parent question 7                                                        │
-│         01/02 10:00 /tmp/demo    Only AI title      2   540B││                                                                           │
-│         01/01 10:05 /tmp/demo    Last custom        3   3.1K││▌ Claude                                                                   │
-│                                                             ││  parent answer 7                                                          │
-│                                                             ││                                                                           │
-│                                                             ││▌ You                                                                      │
-│                                                             ││  parent question 8                                                        │
-│                                                             ││                                                                           │
-│                                                             ││▌ Claude                                                                   │
-│                                                             ││  parent answer 8                                                          │
-│                                                             ││                                                                           │
-│                                                             ││▌ You                                                                      │
-│                                                             ││  parent question 9                                                        │
-│                                                             ││                                                                           │
-│                                                             ││▌ Claude                                                                   │
-│                                                             ││  parent answer 9                                                          │
-│                                                             ││                                                                           │
-│                                                             ││▌ You                                                                      │
-│                                                             ││  parent question 10                                                       │
-│                                                             ││                                                                           │
-│                                                             ││▌ Claude                                                                   │
-│                                                             ││  parent answer 10                                                         │
-│                                                             ││                                                                           │
-│                                                             ││▌ You                                                                      │
-│                                                             ││  parent question 11                                                       │
-│                                                             ││                                                                           │
-│                                                             ││▌ Claude                                                                   │
-│                                                             ││  parent answer 11                                                         │
-│                                                             ││                                                                           │
-│                                                             ││⚙ Agent — Map the repo                                                     │
-│                                                             ││                                                                           │
-╰─────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────────╯
+┏━ Sessions · sort: date ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓╭─ parent question 0 ──────────────────────────────────────────────── ▲ 48 ─╮
+┃         DATE ▼      PROJECT      TITLE           MSGS   SIZE┃│/work/demo · 77777777-0000-4000-8000-000000000007                          │
+┃    ⚠ 3  01/06 13:19 /tmp/long    long question 0  200    28K┃│2 agents (A) · 2 links (L) · ⚠ 2 secrets (n/N)                             │
+┃  ● ⚠ 2  01/06 10:13 /work/demo   parent questio…   24   4.9K┃│━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+┃         01/04 10:00 /tmp/other   File title wins    1   443B┃│▌ You                                                                      │
+┃         01/03 10:00 /tmp/demo    Untitled sessi…    1   580B┃│  parent question 7                                                        │
+┃         01/02 10:00 /tmp/demo    Only AI title      2   540B┃│                                                                           │
+┃         01/01 10:05 /tmp/demo    Last custom        3   3.1K┃│▌ Claude                                                                   │
+┃                                                             ┃│  parent answer 7                                                          │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ You                                                                      │
+┃                                                             ┃│  parent question 8                                                        │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ Claude                                                                   │
+┃                                                             ┃│  parent answer 8                                                          │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ You                                                                      │
+┃                                                             ┃│  parent question 9                                                        │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ Claude                                                                   │
+┃                                                             ┃│  parent answer 9                                                          │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ You                                                                      │
+┃                                                             ┃│  parent question 10                                                       │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ Claude                                                                   │
+┃                                                             ┃│  parent answer 10                                                         │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ You                                                                      │
+┃                                                             ┃│  parent question 11                                                       │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│▌ Claude                                                                   │
+┃                                                             ┃│  parent answer 11                                                         │
+┃                                                             ┃│                                                                           │
+┃                                                             ┃│⚙ Agent — Map the repo                                                     │
+┃                                                             ┃│                                                                           │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛╰───────────────────────────────────────────────────────────────────────────╯
 ⏎ save the title · empty title or esc cancels

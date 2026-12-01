@@ -123,9 +123,12 @@ Sessions are named by full id or a unique prefix of at least 8 characters. An id
 | `1`-`4`, `Tab` | Switch tab; switch the focus between list and preview |
 | `Ctrl+R` | Rescan sessions, live marks, sizes and secrets |
 | `q`, `Ctrl+C` | Quit (while a write runs, a second `Ctrl+C` within 2 s aborts it after the current file) |
+| `Ctrl+Z` | Suspend to the shell, `fg` resumes (Linux and macOS; refused while a write runs) |
 | Mouse | Click a row or a column header to sort, wheel to scroll, drag in the preview to select and copy text; click a single-key hint in the last row to press that key |
 
 Memories and Orphans use the same keys for moving, searching (`/`), selecting and deleting (`d`); `c` copies the path. On Stats, `p` opens a project in Sessions and `s` changes the sort.
+
+Pasting text (bracketed paste) works in the search, filter and rename prompts and is ignored anywhere else; line breaks become spaces and control characters are dropped. The window must be at least 60 columns by 12 rows; below that only `Window too small: WxH (minimum 60x12)` is drawn, the keys keep working and the mouse is ignored. The pane with the focus has a heavy border (`┏━┓`), the other a rounded one (`╭─╮`), so focus shows without colour (`--no-color`).
 
 ## Safety
 

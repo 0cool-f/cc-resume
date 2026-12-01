@@ -32,9 +32,9 @@ Keys · Sessions
   tab / shift+tab            switch focus between list and preview
   ? / F1                     this help
   ctrl+r                     rescan: sessions, live marks, secrets, other tabs
+  ctrl+z                     suspend to the shell, fg resumes (not on Windows, not during a write)
   q / ctrl+c                 quit
 
 Status marks (second list column)
-
-                                                                                                                                        ▼ 4 
+                                                                                                                                        ▼ 5 
 ↑↓ pgup/pgdn g/G scroll · esc/?/F1/q close

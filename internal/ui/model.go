@@ -57,6 +57,11 @@ const (
 	initialExchanges = 40
 	moreExchanges    = 40
 	sideBySideMin    = 100
+
+	// minWidth and minHeight are the smallest window every tab, the preview and
+	// the dialogs fit in; below them View draws only the too-small notice.
+	minWidth  = 60
+	minHeight = 12
 )
 
 // Config carries the startup parameters of the interface.
@@ -712,16 +717,34 @@ func (m Model) updateMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 
+	case tea.PasteMsg:
+		return m.paste(msg)
+
+	case tea.ResumeMsg:
+		return m, tea.Batch(tea.ClearScreen, tea.RequestWindowSize)
+
 	case tea.MouseClickMsg:
+		if m.tooSmall() {
+			return m, nil
+		}
 		return m.mouseClick(tea.Mouse(msg))
 
 	case tea.MouseMotionMsg:
+		if m.tooSmall() {
+			return m, nil
+		}
 		return m.mouseMotion(tea.Mouse(msg))
 
 	case tea.MouseReleaseMsg:
+		if m.tooSmall() {
+			return m, nil
+		}
 		return m.mouseRelease(tea.Mouse(msg))
 
 	case tea.MouseWheelMsg:
+		if m.tooSmall() {
+			return m, nil
+		}
 		return m.mouseWheel(tea.Mouse(msg))
 
 	case selTickMsg:
@@ -755,6 +778,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if key == "ctrl+c" {
 		return m.interrupt()
+	}
+	if key == "ctrl+z" {
+		return m.suspend()
 	}
 	switch m.mode {
 	case modeConfirm:
@@ -1026,6 +1052,12 @@ func (m Model) inputKey(msg tea.KeyPressMsg, key string) (tea.Model, tea.Cmd) {
 		m.recompute()
 		return m.preview(true)
 	}
+	return m.searchEdit(msg)
+}
+
+// searchEdit feeds an edit of the search prompt to the input; on the titles
+// depth the list is filtered as the text changes.
+func (m Model) searchEdit(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	if !m.textDepth {

@@ -1,30 +1,30 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 4 sessions · 4.5 KiB · $1.25 API-est. cost
-╭─ Stats · projects by cost ───────────────────────────────────────────────────╮
-│Disk usage by category                                                        │
-│category                    files       size                                  │
-│transcripts                     4    4.3 KiB             █████████████████████│
-│subagent transcripts            2        6 B                                  │
-│tool-results                    2       14 B                                  │
-│file-history                    2       20 B                                  │
-│session-env                     2        8 B                                  │
-│tasks / teams                   6      186 B             █                    │
-│memories                        8    1.3 KiB             ██████▌              │
-│other session files             1       34 B                                  │
-│orphans (included above)        5       84 B             ▌                    │
-│total                                5.9 KiB                                  │
-│                                                                              │
-│By project · sorted by cost (s to change) · p/⏎ or click to open one          │
-│project                      sess       size API-EQ COST                      │
-│/tmp/demo                       3    4.1 KiB       $1.25 █████████████████████│
-│/tmp/other                      1      443 B           -                      │
-│                                                                              │
-│By month · last 12, by last activity                                          │
-│month                        sess       size API-EQ COST                      │
-│07/2026                         0        0 B           -                      │
-│06/2026                         0        0 B           -                      │
-│05/2026                         0        0 B           -                      │
-│04/2026                         1      443 B           -                      │
-│03/2026                         1      442 B           -                      │
-╰──────────────────────────────────────────────────────────────────────── ▼ 9 ─╯
+┏━ Stats · projects by cost ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃Disk usage by category                                                        ┃
+┃category                    files       size                                  ┃
+┃transcripts                     4    4.3 KiB             █████████████████████┃
+┃subagent transcripts            2        6 B                                  ┃
+┃tool-results                    2       14 B                                  ┃
+┃file-history                    2       20 B                                  ┃
+┃session-env                     2        8 B                                  ┃
+┃tasks / teams                   6      186 B             █                    ┃
+┃memories                        8    1.3 KiB             ██████▌              ┃
+┃other session files             1       34 B                                  ┃
+┃orphans (included above)        5       84 B             ▌                    ┃
+┃total                                5.9 KiB                                  ┃
+┃                                                                              ┃
+┃By project · sorted by cost (s to change) · p/⏎ or click to open one          ┃
+┃project                      sess       size API-EQ COST                      ┃
+┃/tmp/demo                       3    4.1 KiB       $1.25 █████████████████████┃
+┃/tmp/other                      1      443 B           -                      ┃
+┃                                                                              ┃
+┃By month · last 12, by last activity                                          ┃
+┃month                        sess       size API-EQ COST                      ┃
+┃07/2026                         0        0 B           -                      ┃
+┃06/2026                         0        0 B           -                      ┃
+┃05/2026                         0        0 B           -                      ┃
+┃04/2026                         1      443 B           -                      ┃
+┃03/2026                         1      442 B           -                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▼ 9 ━┛
 ↑↓/jk scroll · p/⏎ pick a project (or click) · s sort · 1-4 tabs · ? help · q q…

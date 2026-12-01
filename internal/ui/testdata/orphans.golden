@@ -1,40 +1,40 @@
  1 Sessions   2 Memories   3 Orphans   4 Stats 
 5 of 5 · 84 B   tasks 1 (3B) · teams 1 (57B) · file-history 1 (13B) · session-env 1 (4B) · projects 1 (7B)
-╭─ Orphans · sort: size ───────────────────────────────────╮╭─ teams/session-ffffffff ─────────────────────────────────╮
-│  KIND         NAME               FILES   SIZE MODIFIED   ││teams/session-ffffffff                                    │
-│  tasks        session-ffffffff       1     3B 01/06 09:30││what      team of a session that no longer exists         │
-│  teams        session-ffffffff       1    57B 01/06 09:30││path      teams/session-ffffffff                          │
-│  file-history ffffffff-0000-400…     1    13B 01/06 09:30││size      57 B · 1 files                                  │
-│  session-env  ffffffff-0000-400…     1     4B 01/06 09:30││modified  01/06/2026 09:30                                │
-│  projects     ffffffff-0000-400…     1     7B 01/06 09:30││lead      ffffffff-0000-4000-8000-0000000000ff            │
-│                                                          ││group     1 teams entries, 57 B                           │
-│                                                          ││━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
-│                                                          ││    57 B  config.json                                     │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-╰──────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
+┏━ Orphans · sort: size ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓╭─ teams/session-ffffffff ─────────────────────────────────╮
+┃  KIND         NAME               FILES   SIZE MODIFIED   ┃│teams/session-ffffffff                                    │
+┃  tasks        session-ffffffff       1     3B 01/06 09:30┃│what      team of a session that no longer exists         │
+┃  teams        session-ffffffff       1    57B 01/06 09:30┃│path      teams/session-ffffffff                          │
+┃  file-history ffffffff-0000-400…     1    13B 01/06 09:30┃│size      57 B · 1 files                                  │
+┃  session-env  ffffffff-0000-400…     1     4B 01/06 09:30┃│modified  01/06/2026 09:30                                │
+┃  projects     ffffffff-0000-400…     1     7B 01/06 09:30┃│lead      ffffffff-0000-4000-8000-0000000000ff            │
+┃                                                          ┃│group     1 teams entries, 57 B                           │
+┃                                                          ┃│━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+┃                                                          ┃│    57 B  config.json                                     │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛╰──────────────────────────────────────────────────────────╯
 ↑↓/jk move · space select · a select group · c copy path · s sort · d delete · / search · 1-4 tabs · ? help · q quit

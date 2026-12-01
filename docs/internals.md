@@ -77,7 +77,7 @@ A file is written only when it is a regular, non-symlink file whose resolved pat
 
 - Every destructive action holds an advisory lock on `.cc-resume.lock` inside the Claude directory (empty, `0600`), so it covers every cc-resume process using that directory whatever its cache or user. A lock file that cannot be created refuses the action; one replaced between opening and locking is retried three times. Dialogs probe the lock without taking it, so a busy directory is reported before you confirm.
 - Read-only scans and `--dry-run` never lock and create nothing in the Claude directory.
-- The interface runs one write job at a time. While it runs, quit, resume and tmux are refused; `Ctrl+C` twice within two seconds, or a stop signal, cancels between files. The command line finishes the current file on a signal and exits with an error.
+- The interface runs one write job at a time. While it runs, quit, resume, tmux and suspend (`Ctrl+Z`) are refused; `Ctrl+C` twice within two seconds, or a stop signal, cancels between files. The command line finishes the current file on a signal and exits with an error.
 - Writes are refused while a rescan runs, and a rescan that started before a write ended runs again, so a deleted row never comes back.
 - Keys that act on a session re-check its transcript first and drop rows that vanished.
 

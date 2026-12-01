@@ -225,9 +225,11 @@ func TestContextBarTruncatesHintsFirst(t *testing.T) {
 	sessions, _ := store.Scan(store.Options{ClaudeDir: dir})
 	m := New(Config{ClaudeDir: dir, Dark: true, Cwd: "/tmp/demo", StaticCursor: true, NoAnim: true, Secrets: true}, sessions)
 	h := &harness{t: t, m: m}
-	h.send(tea.WindowSizeMsg{Width: 30, Height: 30})
+	h.send(tea.WindowSizeMsg{Width: 120, Height: 30})
 	h.press("S")
-	c := h.ctx()
+	n := h.model()
+	n.width = 30
+	c := ansi.Strip(n.statusLine(n.palette()))
 	if !strings.Contains(c, "secrets") || !strings.Contains(c, "0 of 4") {
 		t.Errorf("chips and counts must survive a narrow bar: %q", c)
 	}

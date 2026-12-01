@@ -97,6 +97,10 @@ func (m Model) View() tea.View {
 		v.SetContent("")
 		return v
 	}
+	if m.tooSmall() {
+		v.SetContent(m.tooSmallView())
+		return v
+	}
 	p := m.palette()
 	body, ok := m.dialogBody(p)
 	if !ok {
@@ -354,24 +358,25 @@ func (m *Model) stubBody(s *store.Session, w int) string {
 	return "\n" + m.mutedText(ansi.Wrap(text, w, ""))
 }
 
-// box draws content inside a rounded border of exactly w by h cells; sc adds
-// the scroll indicators to the border lines.
+// box draws content inside a border of exactly w by h cells, heavy when focus
+// is set and rounded otherwise; sc adds the scroll indicators to the border
+// lines.
 func box(content []string, w, h int, title string, focus bool, sc scrollInfo, p palette) string {
-	bs := p.muted
+	bs, bd := p.muted, roundBorder
 	if focus {
-		bs = p.accent
+		bs, bd = p.accent, heavyBorder
 	}
 	iw, ih := max(w-2, 1), max(h-2, 1)
 	out := make([]string, 0, h)
-	out = append(out, topBorder(iw, title, sc, bs))
+	out = append(out, topBorder(iw, title, sc, bs, bd))
 	for i := range ih {
 		line := ""
 		if i < len(content) {
 			line = content[i]
 		}
-		out = append(out, bs.Render("│")+fit(line, iw, false)+bs.Render("│"))
+		out = append(out, bs.Render(bd.v)+fit(line, iw, false)+bs.Render(bd.v))
 	}
-	out = append(out, bottomBorder(iw, sc, bs))
+	out = append(out, bottomBorder(iw, sc, bs, bd))
 	return strings.Join(out, "\n")
 }
 

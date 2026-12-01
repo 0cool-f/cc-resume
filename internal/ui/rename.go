@@ -50,6 +50,11 @@ func (m Model) renameKeyPress(msg tea.KeyPressMsg, key string) (tea.Model, tea.C
 		m.input.Blur()
 		return m.applyRename(title)
 	}
+	return m.renameEdit(msg)
+}
+
+// renameEdit feeds an edit of the rename prompt to the input.
+func (m Model) renameEdit(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	return m, cmd

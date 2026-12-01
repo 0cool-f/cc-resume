@@ -8,8 +8,22 @@ import (
 )
 
 // dialogBody renders the dialog of the current mode, which replaces the body;
-// ok is false in the modes that show no such dialog.
+// ok is false in the modes that show no such dialog. Every line is cut to the
+// window width.
 func (m Model) dialogBody(p palette) (body string, ok bool) {
+	body, ok = m.dialogRaw(p)
+	if !ok {
+		return "", false
+	}
+	lines := strings.Split(body, "\n")
+	for i, l := range lines {
+		lines[i] = ansi.Truncate(l, m.width, "…")
+	}
+	return strings.Join(lines, "\n"), true
+}
+
+// dialogRaw renders the dialog of the current mode without the width clip.
+func (m Model) dialogRaw(p palette) (body string, ok bool) {
 	switch m.mode {
 	case modeRules:
 		return m.rulesDialog(p), true

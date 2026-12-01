@@ -21,8 +21,8 @@ func TestScrollBordersNothingHidden(t *testing.T) {
 	t.Parallel()
 	bs := newPalette(true).muted
 	for _, w := range []int{4, 10, 30, 80} {
-		top := plain(topBorder(w, " Title ", scrollInfo{}, bs))
-		bot := plain(bottomBorder(w, scrollInfo{}, bs))
+		top := plain(topBorder(w, " Title ", scrollInfo{}, bs, roundBorder))
+		bot := plain(bottomBorder(w, scrollInfo{}, bs, roundBorder))
 		if strings.ContainsAny(top+bot, "▲▼") {
 			t.Errorf("w=%d: indicator without hidden rows: %q %q", w, top, bot)
 		}
@@ -35,19 +35,19 @@ func TestScrollBordersNothingHidden(t *testing.T) {
 func TestScrollBordersTopBottomBoth(t *testing.T) {
 	t.Parallel()
 	bs := newPalette(true).muted
-	top := plain(topBorder(40, " Title ", scrollInfo{above: 7}, bs))
+	top := plain(topBorder(40, " Title ", scrollInfo{above: 7}, bs, roundBorder))
 	if !strings.Contains(top, " ▲ 7 ─╮") || !strings.HasPrefix(top, "╭─ Title ") {
 		t.Errorf("top only: %q", top)
 	}
-	if strings.Contains(plain(bottomBorder(40, scrollInfo{above: 7}, bs)), "▼") {
+	if strings.Contains(plain(bottomBorder(40, scrollInfo{above: 7}, bs, roundBorder)), "▼") {
 		t.Error("bottom indicator without rows below")
 	}
-	bot := plain(bottomBorder(40, scrollInfo{below: 12, showPct: true, pct: 45}, bs))
+	bot := plain(bottomBorder(40, scrollInfo{below: 12, showPct: true, pct: 45}, bs, roundBorder))
 	if !strings.Contains(bot, " ▼ 12 · 45% ─╯") || !strings.HasPrefix(bot, "╰─") {
 		t.Errorf("bottom only: %q", bot)
 	}
 	both := scrollInfo{above: 3, below: 4}
-	if !strings.Contains(plain(topBorder(40, " T ", both, bs)), "▲ 3") || !strings.Contains(plain(bottomBorder(40, both, bs)), "▼ 4") {
+	if !strings.Contains(plain(topBorder(40, " T ", both, bs, roundBorder)), "▲ 3") || !strings.Contains(plain(bottomBorder(40, both, bs, roundBorder)), "▼ 4") {
 		t.Error("both indicators expected")
 	}
 }
@@ -55,11 +55,11 @@ func TestScrollBordersTopBottomBoth(t *testing.T) {
 func TestScrollBordersOlder(t *testing.T) {
 	t.Parallel()
 	bs := newPalette(true).muted
-	got := plain(topBorder(50, " T ", scrollInfo{above: 30, older: 80}, bs))
+	got := plain(topBorder(50, " T ", scrollInfo{above: 30, older: 80}, bs, roundBorder))
 	if !strings.Contains(got, "▲ 30 · +80 older") {
 		t.Errorf("older: %q", got)
 	}
-	got = plain(topBorder(50, " T ", scrollInfo{older: 80}, bs))
+	got = plain(topBorder(50, " T ", scrollInfo{older: 80}, bs, roundBorder))
 	if !strings.Contains(got, "▲ +80 older") {
 		t.Errorf("older at the top: %q", got)
 	}
@@ -76,7 +76,7 @@ func TestScrollBordersWidthPreserved(t *testing.T) {
 	for w := 1; w <= 120; w++ {
 		for _, title := range titles {
 			for _, sc := range infos {
-				top, bot := plain(topBorder(w, title, sc, bs)), plain(bottomBorder(w, sc, bs))
+				top, bot := plain(topBorder(w, title, sc, bs, roundBorder)), plain(bottomBorder(w, sc, bs, roundBorder))
 				wantTop := w + 2
 				if w < 1 {
 					wantTop = 3
@@ -97,18 +97,18 @@ func TestScrollBordersShrinkToGlyph(t *testing.T) {
 	bs := newPalette(true).muted
 	sc := scrollInfo{above: 1234, below: 1234, showPct: true, pct: 50}
 	// " ▲ ─" is the bare form: 4 cells besides the title cell.
-	top := plain(topBorder(6, " T ", sc, bs))
+	top := plain(topBorder(6, " T ", sc, bs, roundBorder))
 	if !strings.Contains(top, "▲") || strings.Contains(top, "1234") {
 		t.Errorf("narrow top: %q", top)
 	}
-	bot := plain(bottomBorder(5, sc, bs))
+	bot := plain(bottomBorder(5, sc, bs, roundBorder))
 	if !strings.Contains(bot, "▼") || strings.Contains(bot, "1234") {
 		t.Errorf("narrow bottom: %q", bot)
 	}
-	if strings.Contains(plain(bottomBorder(3, sc, bs)), "▼") {
+	if strings.Contains(plain(bottomBorder(3, sc, bs, roundBorder)), "▼") {
 		t.Error("indicator must disappear when not even the glyph fits")
 	}
-	mid := plain(bottomBorder(14, sc, bs))
+	mid := plain(bottomBorder(14, sc, bs, roundBorder))
 	if !strings.Contains(mid, "▼ 1234") || strings.Contains(mid, "%") {
 		t.Errorf("mid-width bottom drops only the percentage: %q", mid)
 	}
@@ -118,21 +118,21 @@ func TestScrollTitleCollision(t *testing.T) {
 	t.Parallel()
 	bs := newPalette(true).muted
 	title := " Sessions · sort: date "
-	got := plain(topBorder(34, title, scrollInfo{above: 30, older: 80}, bs))
+	got := plain(topBorder(34, title, scrollInfo{above: 30, older: 80}, bs, roundBorder))
 	if !strings.HasSuffix(got, "▲ 30 · +80 older ─╮") && !strings.Contains(got, "▲ 30 ─╮") {
 		t.Errorf("indicator lost: %q", got)
 	}
 	if !strings.HasPrefix(got, "╭─ Sessions") {
 		t.Errorf("title must keep its start: %q", got)
 	}
-	long := plain(topBorder(34, title, scrollInfo{above: 30}, bs))
+	long := plain(topBorder(34, title, scrollInfo{above: 30}, bs, roundBorder))
 	if !strings.Contains(long, "▲ 30") || !strings.HasPrefix(long, "╭─ Sessions") {
 		t.Errorf("title and indicator collide: %q", long)
 	}
 	if ansi.StringWidth(got) != 36 || ansi.StringWidth(long) != 36 {
 		t.Errorf("widths: %d %d", ansi.StringWidth(got), ansi.StringWidth(long))
 	}
-	short := plain(topBorder(30, " T ", scrollInfo{above: 3}, bs))
+	short := plain(topBorder(30, " T ", scrollInfo{above: 3}, bs, roundBorder))
 	if !strings.HasPrefix(short, "╭─ T ") || !strings.Contains(short, "▲ 3") {
 		t.Errorf("short title is not truncated: %q", short)
 	}

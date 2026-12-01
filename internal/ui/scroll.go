@@ -69,32 +69,41 @@ func pickIndicator(cands []string, room, keep int) string {
 	return ""
 }
 
+// borderSet holds the glyphs of one border style: the focused pane uses the
+// heavy set, so focus shows by shape and not only by color.
+type borderSet struct{ tl, tr, bl, br, h, v string }
+
+var (
+	roundBorder = borderSet{"╭", "╮", "╰", "╯", "─", "│"}
+	heavyBorder = borderSet{"┏", "┓", "┗", "┛", "━", "┃"}
+)
+
 // topBorder is the top border line of a pane iw cells wide inside the corners:
 // the title on the left and the upper indicator on the right, the title
 // shortened to make room.
-func topBorder(iw int, title string, sc scrollInfo, bs lipgloss.Style) string {
+func topBorder(iw int, title string, sc scrollInfo, bs lipgloss.Style, bd borderSet) string {
 	room := max(iw-1, 0)
 	ind := pickIndicator(sc.upCandidates(), room, min(ansi.StringWidth(title), minTitleKeep))
 	titleMax := room
 	tail := ""
 	if ind != "" {
 		titleMax = room - ansi.StringWidth(ind) - indicatorExtra
-		tail = bs.Render(" " + ind + " ─")
+		tail = bs.Render(" " + ind + " " + bd.h)
 	}
 	title = ansi.Truncate(title, max(titleMax, 0), "…")
 	fill := max(titleMax-ansi.StringWidth(title), 0)
-	return bs.Render("╭─") + bs.Bold(true).Render(title) + bs.Render(strings.Repeat("─", fill)) + tail + bs.Render("╮")
+	return bs.Render(bd.tl+bd.h) + bs.Bold(true).Render(title) + bs.Render(strings.Repeat(bd.h, fill)) + tail + bs.Render(bd.tr)
 }
 
 // bottomBorder is the bottom border line of a pane iw cells wide inside the
 // corners, with the lower indicator on the right.
-func bottomBorder(iw int, sc scrollInfo, bs lipgloss.Style) string {
+func bottomBorder(iw int, sc scrollInfo, bs lipgloss.Style, bd borderSet) string {
 	ind := pickIndicator(sc.downCandidates(), iw, 0)
 	if ind == "" {
-		return bs.Render("╰" + strings.Repeat("─", iw) + "╯")
+		return bs.Render(bd.bl + strings.Repeat(bd.h, iw) + bd.br)
 	}
 	fill := iw - ansi.StringWidth(ind) - indicatorExtra
-	return bs.Render("╰"+strings.Repeat("─", fill)+" "+ind+" ─") + bs.Render("╯")
+	return bs.Render(bd.bl+strings.Repeat(bd.h, fill)+" "+ind+" "+bd.h) + bs.Render(bd.br)
 }
 
 // dimHint is a right-aligned muted indicator line w cells wide for areas
