@@ -7,7 +7,7 @@
 set -eu
 
 VERSION=${VERSION:-dev}
-TARGETS=${TARGETS:-"linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64"}
+TARGETS=${TARGETS:-"linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64"}
 
 # CGO_ENABLED=0 makes every binary static; -trimpath and an empty build id
 # keep the output independent of the build machine, so the same commit and Go
@@ -26,6 +26,5 @@ for t in $TARGETS; do
 	echo "build $out ($VERSION)"
 	GOOS=$os GOARCH=$arch go build -trimpath -ldflags "$ldflags" -o "$out" .
 done
-cp install.sh dist/install.sh
-(cd dist && sha256sum cc-resume_* install.sh > SHA256SUMS)
+(cd dist && sha256sum cc-resume_* > SHA256SUMS)
 cat dist/SHA256SUMS

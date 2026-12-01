@@ -87,7 +87,7 @@ jobs:
       - name: crossvet
         # Every release target must vet and its tests must compile.
         run: |
-          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             echo "vet $t"
             GOOS=${t%/*} GOARCH=${t#*/} go vet ./...
           done
@@ -134,7 +134,87 @@ jobs:
           sh scripts/packages.sh v0.0.0 dist/SHA256SUMS
           ruby -c "$OUT/Formula/cc-resume.rb"
           python3 -m json.tool "$OUT/bucket/cc-resume.json" >/dev/null
+          grep -q cc-resume_windows_arm64.exe "$OUT/bucket/cc-resume.json"
+          if grep -q install dist/SHA256SUMS; then echo "SHA256SUMS lists an installer"; exit 1; fi
           if sh scripts/packages.sh v0.0.0-rc.1 dist/SHA256SUMS; then echo "a pre-release produced packages"; exit 1; fi
+
+  # install.sh on macOS and install.ps1 (Windows PowerShell 5.1 and PowerShell 7)
+  # against a binary built on the runner and a SHA256SUMS served from localhost.
+  installer-native:
+    name: installer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: install.sh installs, updates and refuses a damaged download
+        if: runner.os == 'macOS'
+        run: |
+          arch=$(go env GOARCH)
+          mkdir good
+          go build -trimpath -ldflags "-X main.version=v0.0.0-ci" -o "good/cc-resume_darwin_$arch" .
+          (cd good && shasum -a 256 cc-resume_* > SHA256SUMS)
+          cp -R good bad && printf x >> "bad/cc-resume_darwin_$arch"
+          (cd good && python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          (cd bad && python3 -m http.server 8001 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          dir=$(mktemp -d)
+          for _ in install update; do
+            CC_RESUME_BASE_URL=http://127.0.0.1:8000 CC_RESUME_INSTALL_DIR=$dir sh install.sh
+          done
+          test "$("$dir/cc-resume" --version)" = "cc-resume v0.0.0-ci"
+          if CC_RESUME_BASE_URL=http://127.0.0.1:8001 CC_RESUME_INSTALL_DIR=$dir sh install.sh; then
+            echo "a damaged binary was installed"; exit 1
+          fi
+          test "$(ls -A "$dir")" = cc-resume
+
+      - name: install.ps1 installs, updates and refuses a damaged download
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $arch = if ((go env GOARCH) -eq 'arm64') { 'arm64' } else { 'amd64' }
+          $name = "cc-resume_windows_$arch.exe"
+          New-Item -ItemType Directory good, bad | Out-Null
+          go build -trimpath -ldflags "-X main.version=v0.0.0-ci" -o "good\$name" .
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          $hash = (Get-FileHash -Algorithm SHA256 "good\$name").Hash.ToLower()
+          Set-Content -Encoding ascii -Path good\SHA256SUMS -Value "$hash  $name"
+          Copy-Item good\* bad
+          [IO.File]::AppendAllText("$PWD\bad\$name", 'x')
+          Start-Process python -WindowStyle Hidden -ArgumentList '-m', 'http.server', '8000', '--bind', '127.0.0.1', '--directory', "$PWD\good"
+          Start-Process python -WindowStyle Hidden -ArgumentList '-m', 'http.server', '8001', '--bind', '127.0.0.1', '--directory', "$PWD\bad"
+          Start-Sleep 3
+          foreach ($ps in 'powershell', 'pwsh') {
+            $dir = Join-Path $env:RUNNER_TEMP "ccr-$ps"
+            $env:CC_RESUME_INSTALL_DIR = $dir
+            $env:CC_RESUME_BASE_URL = 'http://127.0.0.1:8000'
+            foreach ($i in 'install', 'update') {
+              & $ps -NoProfile -ExecutionPolicy Bypass -File install.ps1
+              if ($LASTEXITCODE -ne 0) { throw "$ps install.ps1 failed" }
+            }
+            $got = & "$dir\cc-resume.exe" --version
+            if ($got -ne 'cc-resume v0.0.0-ci') { throw "installed version: $got" }
+            $env:CC_RESUME_BASE_URL = 'http://127.0.0.1:8001'
+            & $ps -NoProfile -ExecutionPolicy Bypass -File install.ps1
+            if ($LASTEXITCODE -eq 0) { throw 'a damaged binary was installed' }
+            $left = @(Get-ChildItem -Force $dir | ForEach-Object Name)
+            if ($left.Count -ne 1 -or $left[0] -ne 'cc-resume.exe') { throw "unexpected files: $left" }
+          }
+          # The documented form: the script text piped into iex.
+          $env:CC_RESUME_BASE_URL = 'http://127.0.0.1:8000'
+          $env:CC_RESUME_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'ccr-iex'
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          if ((& "$env:CC_RESUME_INSTALL_DIR\cc-resume.exe" --version) -ne 'cc-resume v0.0.0-ci') { throw 'iex install failed' }
 
   golangci:
     name: golangci-lint (${{ matrix.goos }})

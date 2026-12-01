@@ -66,7 +66,6 @@ jobs:
         with:
           subject-path: |
             dist/cc-resume_*
-            dist/install.sh
 
       - uses: actions/upload-artifact@v7
         with:
@@ -122,8 +121,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/cc-resume.rb bucket/cc-resume.json
-          git commit -m "cc-resume $TAG: Homebrew formula and Scoop manifest"
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "formula and manifest unchanged"
+          else
+            git commit -m "cc-resume $TAG: Homebrew formula and Scoop manifest"
+            git push origin HEAD:main
+          fi
 
   # Installs the published release the way users do, on each OS.
   verify-install:
@@ -135,21 +138,34 @@ jobs:
           - os: ubuntu-latest
             how: script
           - os: macos-latest
+            how: script
+          - os: windows-latest
+            how: powershell
+          - os: macos-latest
             how: homebrew
           - os: windows-latest
             how: scoop
-    name: install (${{ matrix.how }})
+    name: install (${{ matrix.how }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
       TAG: ${{ github.ref_name }}
       REPO_URL: https://github.com/${{ github.repository }}
+      SCRIPT_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
     steps:
       - name: install.sh
         if: matrix.how == 'script'
         run: |
-          curl -fsSL "$REPO_URL/releases/download/$TAG/install.sh" | CC_RESUME_VERSION="$TAG" sh
+          curl -fsSL "$SCRIPT_URL/install.sh" | CC_RESUME_VERSION="$TAG" sh
           test "$(~/.local/bin/cc-resume --version)" = "cc-resume $TAG"
+      - name: install.ps1
+        if: matrix.how == 'powershell'
+        shell: pwsh
+        run: |
+          $env:CC_RESUME_VERSION = $env:TAG
+          Invoke-RestMethod "$env:SCRIPT_URL/install.ps1" | Invoke-Expression
+          $got = & "$env:LOCALAPPDATA\Microsoft\WindowsApps\cc-resume.exe" --version
+          if ($got -ne "cc-resume $env:TAG") { throw "installed version: $got" }
       - name: Homebrew
         if: matrix.how == 'homebrew'
         env:

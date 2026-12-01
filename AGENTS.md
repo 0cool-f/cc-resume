@@ -14,23 +14,23 @@ Deletion and redaction are permanent and run on the user's real data. Every rule
 - `internal/safeio`: opening regular files without following symlinks (`O_NOFOLLOW`, Lstat check), bounded whole-file reads (`ReadRegularLimited`) and a file's device, inode and link count.
 - `internal/datefmt`: the only place dates are formatted.
 - `internal/textsafe`: strips terminal control characters from transcript-derived text.
-- `install.sh`, `scripts/release.sh`, `scripts/packages.sh`, `.github/workflows/`: installer, release build, Homebrew/Scoop packaging, CI.
+- `install.sh`, `install.ps1`, `scripts/release.sh`, `scripts/packages.sh`, `.github/workflows/`: installer, release build, Homebrew/Scoop packaging, CI.
 
 ## Build, test and release
 - Podman via the Makefile only, no host Go: `make build`, `make test`, `make vet`, `make lint`, `make fmt`, `make crossvet`, `make race`, `make release`, `make tidy`. The Go version is pinned (`toolchain` in `go.mod`, `IMAGE` in the Makefile); change both together.
 - One package: `make test PKG=./internal/ui`. Rewrite goldens: `make test PKG=./internal/ui TESTARGS=-update` (same for `./internal/export`); review the golden diff before keeping it.
 - `make lint` runs golangci-lint (`.golangci.yml`) for linux, darwin and windows. Every `//nolint` names its linter and says why.
 - `make race` runs the tests under the race detector (`CGO_ENABLED=1`). Run it before finishing when touching goroutines, background jobs, caches or file writes.
-- `make release` builds the binaries, `install.sh` and `SHA256SUMS` into `dist/` with `scripts/release.sh`, the same script the release workflow runs: static (`CGO_ENABLED=0`), `-trimpath`, empty build id, reproducible byte for byte.
+- `make release` builds the binaries and `SHA256SUMS` into `dist/` with `scripts/release.sh`, the same script the release workflow runs: static (`CGO_ENABLED=0`), `-trimpath`, empty build id, reproducible byte for byte.
 - Releases: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: the full CI on the tagged commit, the build, a build-provenance attestation and a GitHub release with generated notes (a tag with `-` is a pre-release). Run by hand it is a dry run that only uploads the files as an artifact.
-- A stable tag then commits the Homebrew formula (`Formula/cc-resume.rb`) and the Scoop manifest (`bucket/cc-resume.json`) written by `scripts/packages.sh` to main (this repository is its own tap and bucket) and installs the release with `install.sh`, Homebrew and Scoop. Never edit those two files by hand.
-- `install.sh` (the `curl | sh` Linux installer) ships as a release asset; it is checked by the `installer` CI job and shellcheck. Keep it POSIX `sh` and keep the whole body inside `main`, called on the last line.
+- A stable tag then commits the Homebrew formula (`Formula/cc-resume.rb`) and the Scoop manifest (`bucket/cc-resume.json`) written by `scripts/packages.sh` to main (this repository is its own tap and bucket) and installs the release with `install.sh` (Linux, macOS), `install.ps1`, Homebrew and Scoop. Never edit those two files by hand.
+- `install.sh` (the `curl | sh` Linux and macOS installer) and `install.ps1` (the Windows `irm | iex` installer) are served from the `main` branch, not from the release, so a fix needs no new tag; they download the binaries and `SHA256SUMS` from the release and must keep working with the asset names of every published release, and the `installer` CI jobs test them on each OS (`install.sh` also with shellcheck). Keep `install.sh` POSIX `sh` with the whole body inside `main`, called on the last line, and `install.ps1` compatible with Windows PowerShell 5.1 with its body in one function.
 
 ## Dependencies
 - Runtime dependencies are the Charm stack (`bubbletea`, `bubbles`, `lipgloss`, `glamour`, `x/ansi`, `x/term`), `chroma`, `goldmark` and `golang.org/x/sys`. Prefer the standard library; a new dependency needs a reason that the standard library and these cannot cover.
 - No cgo in release builds; only `make race` enables it.
 - `govulncheck` runs in CI; Dependabot updates modules weekly and actions monthly.
-- `dependabot-merge.yml` squash-merges a Dependabot pull request after `ci` passes on its head commit, unless its commit metadata lists a major update or someone else pushed to it; it never checks out pull request code, because it holds a write token.
+- `dependabot-merge.yml` squash-merges a Dependabot pull request and deletes its branch after `ci` passes on its head commit, unless its commit metadata lists a major update or someone else pushed to it; it never checks out pull request code, because it holds a write token.
 
 ## Hard rules
 

@@ -43,6 +43,7 @@ darwin_amd64=$(hash cc-resume_darwin_amd64)
 linux_arm64=$(hash cc-resume_linux_arm64)
 linux_amd64=$(hash cc-resume_linux_amd64)
 windows_amd64=$(hash cc-resume_windows_amd64.exe)
+windows_arm64=$(hash cc-resume_windows_arm64.exe)
 
 mkdir -p "$out/Formula" "$out/bucket"
 
@@ -96,6 +97,10 @@ cat >"$out/bucket/cc-resume.json" <<EOF
         "64bit": {
             "url": "$base/cc-resume_windows_amd64.exe#/cc-resume.exe",
             "hash": "$windows_amd64"
+        },
+        "arm64": {
+            "url": "$base/cc-resume_windows_arm64.exe#/cc-resume.exe",
+            "hash": "$windows_arm64"
         }
     },
     "bin": "cc-resume.exe"

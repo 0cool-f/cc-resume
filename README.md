@@ -36,15 +36,23 @@ Fast TUI to browse, resume, export and clean up Claude Code sessions, with in-pl
 - **Memories and orphans**: review and delete Claude's per-project memory files (the `MEMORY.md` index is updated), and leftover data whose session is gone.
 - **Stats and export**: disk use by category, project and month; export a session to Markdown or HTML, secrets masked.
 
-## Installing
+## Download
 
-**Linux**, into `~/.local/bin` (no root; run it again to update):
+**Linux and macOS**, into `~/.local/bin` (no root; run it again to update):
 
 ```sh
-curl -fsSL https://github.com/0cool-f/cc-resume/releases/latest/download/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/0cool-f/cc-resume/main/install.sh | sh
 ```
 
-The script works with any POSIX `sh` and `curl` or `wget`, checks the download against the release checksums and refuses one that does not match. `CC_RESUME_VERSION=v0.1.0` installs a given release, `CC_RESUME_INSTALL_DIR=...` another directory. To read it first: `curl -fsSLO https://github.com/0cool-f/cc-resume/releases/latest/download/install.sh && less install.sh && sh install.sh`.
+**Windows**, in PowerShell, into `%LOCALAPPDATA%\Microsoft\WindowsApps` (no administrator rights; run it again to update):
+
+```powershell
+irm https://raw.githubusercontent.com/0cool-f/cc-resume/main/install.ps1 | iex
+```
+
+Both check the download against the release checksums and refuse one that does not match; `CC_RESUME_VERSION=v0.1.0` installs a given release and `CC_RESUME_INSTALL_DIR=...` another directory. `install.sh` needs `curl` or `wget` and any POSIX `sh`; `install.ps1` runs in Windows PowerShell 5.1 and PowerShell 7. On macOS `~/.local/bin` is not in `PATH` by default: the installer prints the line to add to `~/.zshrc`. The scripts come from the `main` branch ([`install.sh`](install.sh), [`install.ps1`](install.ps1)); to read one first, download it and run `sh install.sh` or `.\install.ps1`.
+
+The release has six binaries, `cc-resume_linux_amd64`, `cc-resume_linux_arm64`, `cc-resume_darwin_amd64`, `cc-resume_darwin_arm64`, `cc-resume_windows_amd64.exe` and `cc-resume_windows_arm64.exe`, with a `SHA256SUMS` file.
 
 **macOS and Linux with Homebrew** (this repository is its own tap):
 
@@ -60,7 +68,7 @@ scoop bucket add cc-resume https://github.com/0cool-f/cc-resume
 scoop install cc-resume/cc-resume              # update: scoop update cc-resume
 ```
 
-**By hand**: download `cc-resume_<os>_<arch>` and `SHA256SUMS` from the [latest release](https://github.com/0cool-f/cc-resume/releases/latest), check it with `sha256sum -c --ignore-missing SHA256SUMS` (`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS) and put it in your `PATH`. Binaries are static and built reproducibly; each release carries a signed build-provenance attestation (`gh attestation verify <file> --repo 0cool-f/cc-resume`). On macOS a file downloaded through a browser is quarantined: `xattr -d com.apple.quarantine cc-resume`. On Windows a SmartScreen prompt can be answered with "Run anyway"; run cc-resume from Windows Terminal, PowerShell or cmd, and a `--claude-bin` there needs one of the `PATHEXT` extensions (`.exe`, `.cmd`, ...).
+**By hand**: download a binary and `SHA256SUMS` from the [latest release](https://github.com/0cool-f/cc-resume/releases/latest), check it with `sha256sum -c --ignore-missing SHA256SUMS` (`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS) and put it in your `PATH`. Binaries are static and built reproducibly; each release carries a signed build-provenance attestation (`gh attestation verify <file> --repo 0cool-f/cc-resume`). On macOS a file downloaded through a browser is quarantined: `xattr -d com.apple.quarantine cc-resume`. On Windows a SmartScreen prompt can be answered with "Run anyway"; run cc-resume from Windows Terminal, PowerShell or cmd, and a `--claude-bin` there needs one of the `PATHEXT` extensions (`.exe`, `.cmd`, ...).
 
 **From source**: you need Podman and `make`, no Go toolchain on the host. `make build` produces `bin/cc-resume`, `make install` copies it to `~/.local/bin`, and `make release` builds every release binary into `dist/` exactly as the release workflow does.
 

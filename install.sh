@@ -1,8 +1,9 @@
 #!/bin/sh
-# install.sh installs the cc-resume release build for Linux into
-# ~/.local/bin, after checking it against the release's SHA256SUMS:
+# install.sh installs the cc-resume release build for Linux or macOS (amd64 or
+# arm64) into ~/.local/bin, after checking it against the release's SHA256SUMS.
+# Windows uses install.ps1:
 #
-#   curl -fsSL https://github.com/0cool-f/cc-resume/releases/latest/download/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/0cool-f/cc-resume/main/install.sh | sh
 #
 # Run it again to update. It needs curl or wget and sha256sum (or shasum), and
 # never needs root.
@@ -50,7 +51,11 @@ sha256() {
 }
 
 main() {
-	[ "$(uname -s)" = Linux ] || die "this installs the Linux build; on macOS use Homebrew, on Windows Scoop (https://github.com/$repo#installing)"
+	case $(uname -s) in
+	Linux) os=linux ;;
+	Darwin) os=darwin ;;
+	*) die "this installs the Linux and macOS builds; on Windows use install.ps1 (https://github.com/$repo#download)" ;;
+	esac
 	case $(uname -m) in
 	x86_64 | amd64) arch=amd64 ;;
 	aarch64 | arm64) arch=arm64 ;;
@@ -66,7 +71,7 @@ main() {
 		base=https://github.com/$repo/releases/download/$version
 	fi
 	dir=${CC_RESUME_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
-	file=cc-resume_linux_$arch
+	file=cc-resume_${os}_$arch
 
 	tmp=$(mktemp -d)
 	staged=
@@ -93,7 +98,13 @@ main() {
 
 	case ":${PATH:-}:" in
 	*":$dir:"*) ;;
-	*) say "$dir is not in PATH; add it, for example: echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile" ;;
+	*)
+		case ${SHELL:-} in
+		*/zsh) profile=.zshrc ;;
+		*) profile=.profile ;;
+		esac
+		say "$dir is not in PATH; add it, for example: echo 'export PATH=\"$dir:\$PATH\"' >> ~/$profile"
+		;;
 	esac
 }
 
