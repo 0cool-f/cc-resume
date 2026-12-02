@@ -1,0 +1,17 @@
+{
+    "version": "0.1.0",
+    "description": "Fast TUI to browse, resume, export and clean up Claude Code sessions, with secret scanning and redaction.",
+    "homepage": "https://github.com/0cool-f/cc-resume",
+    "license": "AGPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_windows_amd64.exe#/cc-resume.exe",
+            "hash": "7d8e6dee419d45dcfa96fb46059b37e3f84c3abb933e2d540df6a938cc26d2b0"
+        },
+        "arm64": {
+            "url": "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_windows_arm64.exe#/cc-resume.exe",
+            "hash": "8b0cefa24bff0763c72c31e2098576fc3e2653886c0c1c8948c13c197c2780d2"
+        }
+    },
+    "bin": "cc-resume.exe"
+}
