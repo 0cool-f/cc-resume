@@ -8,22 +8,22 @@ class CcResume < Formula
   on_macos do
     on_arm do
       url "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_darwin_arm64"
-      sha256 "937681d79fa3e3d175d113ba87e0b559942d708d1326372258fc75584154f922"
+      sha256 "5327d87c2818fbb88abff8f3c6e6e0354d4a358195bd86d2298ba5515978808a"
     end
     on_intel do
       url "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_darwin_amd64"
-      sha256 "460ae7025e0156c8c37cdeddd323d5d1a1e03a59dbfaf1c397e666766a82cd23"
+      sha256 "0a195bf06baebf7b1dd4a3025524d461913cc1358b2886ac45da6d647bcf804f"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_linux_arm64"
-      sha256 "082a7a0d57bae345d4df2b2a63b1711b491a42a2c536382c52770a89bd796630"
+      sha256 "ec9a5716481e50089192ff3a5fbec34dfc1dd7a3b3f2aed77e37682a6b878a9d"
     end
     on_intel do
       url "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_linux_amd64"
-      sha256 "470f7f85407278511914e3ef523bc6d9dd6452525952b38022584eb234f85e3a"
+      sha256 "1b9bbdc2b98a9a2c8f81fda85ccb5c45cb8b65d9ec2d7cab99de6e178a17c880"
     end
   end
 

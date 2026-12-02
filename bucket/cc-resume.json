@@ -6,11 +6,11 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_windows_amd64.exe#/cc-resume.exe",
-            "hash": "f56dac2b400b65d6afaa2c4c834ea1bc6ed97f405d713d479b7b2278fc926b6a"
+            "hash": "1e7e46fe926546bbc96a4078da36cdaba68ee80fd759015f44ed6a4ca45c33fa"
         },
         "arm64": {
             "url": "https://github.com/0cool-f/cc-resume/releases/download/v0.1.0/cc-resume_windows_arm64.exe#/cc-resume.exe",
-            "hash": "38cebac64812bf9b6a41c6988161e8525caa3ec06982e0f5897d16d5a55bc90d"
+            "hash": "64177a45dcd881e74378783b2aa102af0aef0da3b5a2f9e664c243ceab291a8a"
         }
     },
     "bin": "cc-resume.exe"
