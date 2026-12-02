@@ -30,6 +30,7 @@ Deletion and redaction are permanent and run on the user's real data. Every rule
 - Runtime dependencies are the Charm stack (`bubbletea`, `bubbles`, `lipgloss`, `glamour`, `x/ansi`, `x/term`), `chroma`, `goldmark` and `golang.org/x/sys`. Prefer the standard library; a new dependency needs a reason that the standard library and these cannot cover.
 - No cgo in release builds; only `make race` enables it.
 - `govulncheck` runs in CI; Dependabot updates modules weekly and actions monthly.
+- `retry-infra.yml` re-runs the failed jobs of a `ci` or `release` run once when a runner failed (a failed or cancelled job with no step, or a runner error annotation) and no job failed on its own; it never checks out code.
 - `dependabot-merge.yml` squash-merges a Dependabot pull request and deletes its branch after `ci` passes on its head commit, unless its commit metadata lists a major update or someone else pushed to it; it never checks out pull request code, because it holds a write token.
 
 ## Hard rules

@@ -1,0 +1,51 @@
+name: retry-infra
+
+# Re-runs the failed jobs of a ci or release run once when a GitHub runner failed (no step ran, or a runner error
+# annotation) and no job failed on its own. It never checks out code: it only reads job metadata through the API.
+on:
+  workflow_run:
+    workflows: [ci, release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # re-running the failed jobs
+      checks: read     # reading the runner annotations of a job
+    steps:
+      - name: Re-run the failed jobs after a runner failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                  | [.id, .conclusion, (.steps | length), .name] | @tsv')
+          runner_errors='runner has received a shutdown signal|lost communication with the server|hosted runner encountered an error|was not acquired by runner'
+          infra=0
+          own=0
+          while IFS=$'\t' read -r id conclusion steps name; do
+            [ -n "$id" ] || continue
+            if [ "$steps" -eq 0 ] ||
+              gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message' | grep -qiE "$runner_errors"; then
+              echo "runner failure: $name ($conclusion)"
+              infra=$((infra + 1))
+            elif [ "$conclusion" = failure ]; then
+              echo "job failure: $name"
+              own=$((own + 1))
+            fi
+          done <<< "$jobs"
+          if [ "$infra" -gt 0 ] && [ "$own" -eq 0 ]; then
+            gh run rerun "$RUN_ID" --failed
+            echo "re-ran the failed jobs of run $RUN_ID"
+          else
+            echo "no retry: $infra runner failures, $own job failures"
+          fi
