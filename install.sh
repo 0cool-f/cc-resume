@@ -71,6 +71,7 @@ main() {
 		base=https://github.com/$repo/releases/download/$version
 	fi
 	dir=${CC_RESUME_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
+	[ "$dir" = / ] || dir=${dir%/}
 	file=cc-resume_${os}_$arch
 
 	tmp=$(mktemp -d)
@@ -88,10 +89,12 @@ main() {
 	"$tmp/$file" --version >/dev/null 2>&1 || die "the downloaded binary does not run on this system"
 
 	# Copied next to the target and renamed over it, so neither a running
-	# cc-resume nor an interrupted install ever sees a partial binary.
+	# cc-resume nor an interrupted install ever sees a partial binary; the mode
+	# is set after the copy because cp applies the umask.
 	mkdir -p "$dir"
 	staged=$dir/.cc-resume.new.$$
 	cp "$tmp/$file" "$staged"
+	chmod 755 "$staged"
 	mv -f "$staged" "$dir/cc-resume"
 	staged=
 	say "installed $("$dir/cc-resume" --version) as $dir/cc-resume"

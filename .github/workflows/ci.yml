@@ -116,9 +116,10 @@ jobs:
           (cd dist && python3 -m http.server 8000 >/dev/null 2>&1 &)
           sleep 1
           dir=$(mktemp -d)
-          for _ in install update; do
-            CC_RESUME_BASE_URL=http://127.0.0.1:8000 CC_RESUME_INSTALL_DIR=$dir sh install.sh
-          done
+          CC_RESUME_BASE_URL=http://127.0.0.1:8000 CC_RESUME_INSTALL_DIR=$dir sh install.sh
+          out=$(umask 077; PATH=$dir:$PATH CC_RESUME_BASE_URL=http://127.0.0.1:8000 CC_RESUME_INSTALL_DIR=$dir/ sh install.sh 2>&1)
+          case $out in *"not in PATH"*) echo "a trailing slash hid the PATH entry"; exit 1 ;; esac
+          test "$(stat -c %a "$dir/cc-resume")" = 755
           test "$("$dir/cc-resume" --version)" = "cc-resume v0.0.0-ci"
           mkdir bad && cp dist/* bad/ && printf x >> bad/cc-resume_linux_amd64
           (cd bad && python3 -m http.server 8001 >/dev/null 2>&1 &)

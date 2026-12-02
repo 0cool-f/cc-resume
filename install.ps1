@@ -84,14 +84,19 @@ function Install-CcResume {
         $staged = Join-Path $dir ('.cc-resume.new.' + [IO.Path]::GetRandomFileName() + '.exe')
         Copy-Item -LiteralPath (Join-Path $tmp $file) -Destination $staged
         $target = Join-Path $dir 'cc-resume.exe'
-        Move-Item -LiteralPath $staged -Destination $target -Force
+        # Windows refuses to replace the image of a running process.
+        try {
+            Move-Item -LiteralPath $staged -Destination $target -Force
+        } catch {
+            throw "cc-resume install: could not replace ${target}; close every running cc-resume and run the installer again ($($_.Exception.Message))"
+        }
         $staged = $null
         Write-Host "cc-resume install: installed $out as $target"
 
         $full = [IO.Path]::GetFullPath($dir).TrimEnd('\')
         $onPath = $false
         foreach ($p in ($env:Path -split ';')) {
-            if ($p -and $p.TrimEnd('\') -ieq $full) { $onPath = $true }
+            if ($p.Trim('"', ' ').TrimEnd('\') -ieq $full) { $onPath = $true }
         }
         if (-not $onPath) {
             Write-Host "cc-resume install: $dir is not in PATH; add it in Settings > System > About > Advanced system settings > Environment Variables"
